@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, ExternalLink, MapPin, Star } from 'lucide-react
 import { CountryTrack, HistoryEvent } from '../../types/timeline';
 import { useTimelineStore } from '../../store/useTimelineStore';
 import { formatEventDate } from '../../utils/yearFormat';
+import { MarkdownSummary } from '../../utils/simpleMarkdown';
 
 interface EventCardProps {
   event: HistoryEvent;
@@ -190,19 +191,18 @@ export const EventCard: React.FC<EventCardProps> = ({
         )}
       </h4>
 
-      {/* Summary Content (Toggled by clicking the title — full text without ellipsis) */}
+      {/* Summary Content (Toggled by clicking the title — Markdown & full text) */}
       {event.summary && isSummaryVisible && (
-        <p
-          className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words transition-all ${
+        <MarkdownSummary
+          content={event.summary}
+          className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed transition-all ${
             fillHeight ? 'flex-1 min-h-0 overflow-y-auto chrono-scroll pr-1' : ''
           } ${
             maskSummary
               ? 'blur-sm bg-slate-100 dark:bg-slate-700/80 rounded px-1.5 py-0.5 select-none'
               : ''
           }`}
-        >
-          {event.summary}
-        </p>
+        />
       )}
 
       {/* Detailed Semantic Zoom Content */}

@@ -5,6 +5,7 @@ import { Clock, Maximize2, Minimize2, X } from 'lucide-react';
 import { useActiveProject, useTimelineStore } from '../../store/useTimelineStore';
 import { getEventTrackIds, HistoryEvent } from '../../types/timeline';
 import { formatEventDate } from '../../utils/yearFormat';
+import { MarkdownSummary } from '../../utils/simpleMarkdown';
 
 function createColorPinIcon(color: string, isSelected: boolean, dimmed: boolean): L.DivIcon {
   const size = isSelected ? 22 : 16;
@@ -222,9 +223,10 @@ export const MapPanel: React.FC = () => {
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">📍 {loc.name}</div>
                     {ev.summary && (
-                      <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line break-words line-clamp-4 pt-0.5">
-                        {ev.summary}
-                      </p>
+                      <MarkdownSummary
+                        content={ev.summary}
+                        className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-0.5"
+                      />
                     )}
                   </div>
                 </Popup>

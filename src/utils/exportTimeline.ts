@@ -2,6 +2,7 @@ import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { CountryTrack, getEventTrackIds, HistoryEvent, Project } from '../types/timeline';
 import { formatEventDate, formatYear } from './yearFormat';
+import { renderMarkdownToHtml } from './simpleMarkdown';
 
 export interface ExportFilterOptions {
   selectedTags?: string[];
@@ -146,8 +147,9 @@ function renderCardHtml(
     : '';
 
   const summaryHtml = ev.summary
-    ? `<div style="margin-top:6px;font-size:12px;line-height:1.55;color:${bodyColor};white-space:pre-line;word-break:break-word;">${escapeHtml(
-        ev.summary
+    ? `<div style="margin-top:6px;font-size:12px;line-height:1.55;color:${bodyColor};">${renderMarkdownToHtml(
+        ev.summary,
+        darkMode
       )}</div>`
     : '';
 

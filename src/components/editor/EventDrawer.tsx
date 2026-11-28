@@ -389,15 +389,19 @@ export const EventDrawer: React.FC = () => {
           {/* Summary */}
           <div>
             <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-              상세 설명
+              상세 설명 (마크다운 지원)
             </label>
             <textarea
-              rows={3}
+              rows={4}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="사건의 배경, 전개, 역사적 의의를 정리하세요."
-              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              placeholder={'- 핵심 배경이나 전개를 말머리로 정리\n- **굵게**, ==형광펜==, 1. 번호 목록, > 인용 지원'}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#38bdf8]/40"
             />
+            <p className="mt-1 text-[11px] text-slate-400">
+              <code>- 항목</code> 말머리 · <code>1. 항목</code> 번호 · <code>**굵게**</code> ·{' '}
+              <code>==형광펜==</code> · <code>&gt; 인용</code>
+            </p>
           </div>
 
           {/* Tags */}
