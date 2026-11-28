@@ -541,28 +541,34 @@ export const Sidebar: React.FC = () => {
                   시맨틱 줌 레벨
                 </span>
                 <span className="tabular-nums text-slate-500 dark:text-slate-400">
-                  {zoomLevel < 0.9 ? '세기(축소)' : zoomLevel < 1.5 ? '기본' : '연도(상세)'} ·{' '}
-                  {Math.round(zoomLevel * 100)}%
+                  {zoomLevel < 0.4
+                    ? '초광역(축소)'
+                    : zoomLevel < 0.9
+                      ? '세기(축소)'
+                      : zoomLevel < 1.5
+                        ? '기본'
+                        : '연도(상세)'}{' '}
+                  · {Math.round(zoomLevel * 100)}%
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setZoomLevel(zoomLevel - 0.25)}
+                  onClick={() => setZoomLevel(zoomLevel - (zoomLevel <= 0.5 ? 0.1 : 0.25))}
                   className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
                 <input
                   type="range"
-                  min={0.5}
+                  min={0.1}
                   max={2.5}
-                  step={0.1}
+                  step={0.05}
                   value={zoomLevel}
                   onChange={(e) => setZoomLevel(parseFloat(e.target.value))}
                   className="flex-1 accent-[#38bdf8] cursor-pointer"
                 />
                 <button
-                  onClick={() => setZoomLevel(zoomLevel + 0.25)}
+                  onClick={() => setZoomLevel(zoomLevel + (zoomLevel < 0.5 ? 0.1 : 0.25))}
                   className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />

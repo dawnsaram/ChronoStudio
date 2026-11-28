@@ -476,7 +476,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
       setMapExpanded: (expanded) => set({ mapExpanded: expanded }),
       setViewOrientation: (viewOrientation) => set({ viewOrientation }),
       setZoomLevel: (zoomLevel) =>
-        set({ zoomLevel: Math.max(0.5, Math.min(2.5, Number(zoomLevel.toFixed(2)))) }),
+        set({ zoomLevel: Math.max(0.1, Math.min(2.5, Number(zoomLevel.toFixed(2)))) }),
 
       toggleTagFilter: (tag) =>
         set((state) => ({

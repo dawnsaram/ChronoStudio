@@ -138,7 +138,16 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     const rawMax = allYears.length ? Math.max(...allYears) : 1900;
     const paddedMin = Math.floor((rawMin - 30) / 50) * 50;
     const paddedMax = Math.ceil((rawMax + 40) / 50) * 50;
-    const step = zoomLevel < 0.85 ? 100 : zoomLevel < 1.5 ? 50 : 20;
+    const step =
+      zoomLevel < 0.25
+        ? 500
+        : zoomLevel < 0.5
+          ? 200
+          : zoomLevel < 0.85
+            ? 100
+            : zoomLevel < 1.5
+              ? 50
+              : 20;
     return {
       minYear: paddedMin,
       maxYear: Math.max(paddedMax, paddedMin + 100),
