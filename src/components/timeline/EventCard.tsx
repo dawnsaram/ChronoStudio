@@ -190,15 +190,11 @@ export const EventCard: React.FC<EventCardProps> = ({
         )}
       </h4>
 
-      {/* Summary Content (Toggled by clicking the title) */}
+      {/* Summary Content (Toggled by clicking the title — full text without ellipsis) */}
       {event.summary && isSummaryVisible && (
         <p
           className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words transition-all ${
-            fillHeight
-              ? 'flex-1 min-h-0 overflow-hidden'
-              : isDetailedZoom
-                ? 'line-clamp-4'
-                : 'line-clamp-3'
+            fillHeight ? 'flex-1 min-h-0 overflow-y-auto chrono-scroll pr-1' : ''
           } ${
             maskSummary
               ? 'blur-sm bg-slate-100 dark:bg-slate-700/80 rounded px-1.5 py-0.5 select-none'
