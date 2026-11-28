@@ -165,8 +165,8 @@ export const QuizWorkspace: React.FC = () => {
       <div className="flex-1 overflow-y-auto chrono-scroll bg-[#F8F9FA] dark:bg-slate-950 p-4 md:p-8">
         <div className="max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 md:p-8 space-y-6">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-[#38bdf8] bg-sky-50 dark:bg-sky-950/60 px-2.5 py-1 rounded-full">
+              <Sparkles className="w-3.5 h-3.5 text-[#34d399]" />
               집중 퀴즈 모드
             </div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -225,7 +225,7 @@ export const QuizWorkspace: React.FC = () => {
                     onClick={() => toggleType(item.id)}
                     className={`p-3.5 rounded-xl border text-left transition-all ${
                       active
-                        ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40'
+                        ? 'border-[#38bdf8] bg-sky-50/70 dark:bg-sky-950/40'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 opacity-70'
                     }`}
                   >
@@ -247,7 +247,7 @@ export const QuizWorkspace: React.FC = () => {
               <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 문제 수
               </label>
-              <span className="text-sm font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+              <span className="text-sm font-bold text-sky-600 dark:text-[#38bdf8] tabular-nums">
                 {questionCount}문제
               </span>
             </div>
@@ -257,14 +257,14 @@ export const QuizWorkspace: React.FC = () => {
               max={12}
               value={questionCount}
               onChange={(e) => setQuestionCount(Number(e.target.value))}
-              className="w-full accent-blue-600 cursor-pointer"
+              className="w-full accent-[#38bdf8] cursor-pointer"
             />
           </div>
 
           <button
             disabled={eligibleEventsCount < 4 || questionTypes.length === 0}
             onClick={handleStartQuiz}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-semibold text-sm shadow-sm transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-[#38bdf8] to-[#34d399] hover:brightness-105 disabled:opacity-40 text-slate-950 font-bold text-sm shadow-sm transition-all"
           >
             <Play className="w-4 h-4" />
             퀴즈 시작하기
@@ -390,7 +390,7 @@ export const QuizWorkspace: React.FC = () => {
         </div>
         <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
           <div
-            className="h-full bg-blue-600 transition-all duration-300"
+            className="h-full bg-gradient-to-r from-[#38bdf8] to-[#34d399] transition-all duration-300"
             style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}
           />
         </div>
@@ -654,14 +654,14 @@ export const QuizWorkspace: React.FC = () => {
               <button
                 onClick={handleSubmitCurrent}
                 disabled={currentQuestion.type !== 'ordering' && !selectedOptionId}
-                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-semibold shadow-sm"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#38bdf8] to-[#34d399] hover:brightness-105 disabled:opacity-40 text-slate-950 text-sm font-bold shadow-sm transition-all"
               >
                 정답 확인
               </button>
             ) : (
               <button
                 onClick={handleNext}
-                className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-sm font-semibold shadow-sm"
+                className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#38bdf8] text-white dark:text-slate-950 text-sm font-bold shadow-sm"
               >
                 {currentIdx + 1 >= questions.length ? '결과 보기' : '다음 문제'}
               </button>

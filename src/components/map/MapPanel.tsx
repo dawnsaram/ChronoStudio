@@ -122,7 +122,7 @@ export const MapPanel: React.FC = () => {
             title="현재 연표 화면에 보이는 연도 범위만 선명하게 표시"
             className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
               timeSyncMapFilter
-                ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                ? 'bg-sky-50 dark:bg-sky-950/60 border-[#38bdf8]/60 text-sky-700 dark:text-[#38bdf8]'
                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'
             }`}
           >

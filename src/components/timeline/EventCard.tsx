@@ -77,7 +77,7 @@ export const EventCard: React.FC<EventCardProps> = ({
           : 'border border-slate-200/90 dark:border-slate-700'
       } ${isCompactZoom ? 'px-2.5 py-1.5' : 'px-3 py-2.5'} ${
         isSelected
-          ? 'ring-2 ring-blue-500 dark:ring-blue-400 shadow-md z-20'
+          ? 'ring-2 ring-[#38bdf8] shadow-md z-20'
           : 'hover:-translate-y-0.5 z-10'
       } ${isHighlighted ? 'event-highlight-ring' : ''}`}
     >

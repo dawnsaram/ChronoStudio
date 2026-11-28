@@ -144,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
         )}
 
         <div className="flex items-center gap-2 select-none shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#38bdf8] to-[#34d399] flex items-center justify-center text-slate-950 shadow-sm">
             <Clock className="w-4 h-4" />
           </div>
           <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white hidden sm:inline">
@@ -170,12 +170,12 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
                     setEditingTitle(false);
                   }
                 }}
-                className="px-2 py-1 text-sm font-semibold rounded-md border border-blue-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none w-44 md:w-64"
+                className="px-2 py-1 text-sm font-semibold rounded-md border border-[#38bdf8] bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none w-44 md:w-64"
               />
               <button
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={commitTitle}
-                className="p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 rounded"
+                className="p-1 text-sky-600 dark:text-[#38bdf8] hover:bg-sky-50 dark:hover:bg-slate-800 rounded"
               >
                 <Check className="w-4 h-4" />
               </button>
@@ -222,7 +222,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
                         key={p.id}
                         className={`flex items-center justify-between gap-1 px-2.5 py-2 rounded-lg text-sm cursor-pointer transition-colors ${
                           p.id === activeProject.id
-                            ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
+                            ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-[#38bdf8] font-semibold'
                             : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                         onClick={() => {
@@ -310,7 +310,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
               onClick={() => setMode(tab.id)}
               className={`flex items-center gap-1.5 px-2.5 md:px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
                 active
-                  ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm'
+                  ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-[#38bdf8] shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
@@ -331,7 +331,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
             onClick={toggleMapOpen}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-medium border transition-colors ${
               mapOpen
-                ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                ? 'bg-sky-50 dark:bg-sky-950/60 border-[#38bdf8]/60 text-sky-700 dark:text-[#38bdf8]'
                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
             }`}
             title="지도 패널 토글"
@@ -357,7 +357,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
               setExportMenuOpen((v) => !v);
               setProjectMenuOpen(false);
             }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-medium bg-slate-900 dark:bg-blue-600 text-white hover:bg-slate-800 dark:hover:bg-blue-500 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-semibold bg-gradient-to-r from-[#38bdf8] to-[#34d399] text-slate-950 hover:brightness-105 shadow-sm transition-all disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{exporting ? '생성 중...' : '내보내기'}</span>

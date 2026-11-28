@@ -788,14 +788,14 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             markerHeight="7"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB" />
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8" />
           </marker>
         </defs>
 
         {visibleRels.map(({ rel, from, to }) => {
           const isActive =
             selectedEventId === rel.fromEventId || selectedEventId === rel.toEventId;
-          const stroke = isActive ? '#2563EB' : darkMode ? '#94a3b8' : '#64748b';
+          const stroke = isActive ? '#38bdf8' : darkMode ? '#94a3b8' : '#64748b';
           const markerEnd = isActive
             ? `url(#chrono-arrow-active-${orientation})`
             : `url(#chrono-arrow-default-${orientation})`;
@@ -902,7 +902,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                     dominantBaseline="central"
                     fontSize={10}
                     fontWeight={600}
-                    fill={isActive ? '#2563EB' : darkMode ? '#e2e8f0' : '#334155'}
+                    fill={isActive ? '#0284c7' : darkMode ? '#e2e8f0' : '#334155'}
                   >
                     {rel.label}
                   </text>
@@ -921,14 +921,14 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
       {mode === 'study' && (
         <div className="shrink-0 px-4 py-2 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-semibold text-sky-700 dark:text-[#38bdf8] bg-sky-50 dark:bg-sky-950/60 px-2.5 py-1 rounded-full">
               암기·학습 도구
             </span>
             <button
               onClick={() => setStudyOption('hideYear', !studyOptions.hideYear)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                 studyOptions.hideYear
-                  ? 'bg-slate-900 dark:bg-blue-600 text-white border-transparent'
+                  ? 'bg-[#38bdf8] text-slate-950 font-semibold border-transparent'
                   : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
               }`}
             >
@@ -939,7 +939,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
               onClick={() => setStudyOption('hideTitle', !studyOptions.hideTitle)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                 studyOptions.hideTitle
-                  ? 'bg-slate-900 dark:bg-blue-600 text-white border-transparent'
+                  ? 'bg-[#34d399] text-slate-950 font-semibold border-transparent'
                   : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
               }`}
             >
@@ -991,8 +991,8 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
               }}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                 connectMode
-                  ? 'bg-blue-600 text-white border-transparent shadow-sm'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-blue-400'
+                  ? 'bg-gradient-to-r from-[#38bdf8] to-[#34d399] text-slate-950 border-transparent shadow-sm'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#38bdf8]'
               }`}
             >
               <GitBranch className="w-3.5 h-3.5" />
@@ -1069,7 +1069,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                 {cursorX !== null && hoveredYear !== null && (
                   <div
                     style={{ left: cursorX }}
-                    className="absolute top-1 -translate-x-1/2 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold tabular-nums shadow pointer-events-none z-30"
+                    className="absolute top-1 -translate-x-1/2 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#38bdf8] to-[#34d399] text-slate-950 text-[11px] font-bold tabular-nums shadow pointer-events-none z-30"
                   >
                     {formatYear(hoveredYear)}
                   </div>
@@ -1081,7 +1081,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             {cursorX !== null && (
               <div
                 style={{ left: STICKY_HEADER_WIDTH + cursorX }}
-                className="pointer-events-none absolute top-10 bottom-0 w-px border-l border-dashed border-blue-500/70 dark:border-blue-400/70 z-20"
+                className="pointer-events-none absolute top-10 bottom-0 w-px border-l border-dashed border-[#38bdf8]/80 z-20"
               />
             )}
 
@@ -1447,7 +1447,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             {cursorY !== null && (
               <div
                 style={{ top: VERTICAL_TOP_HEADER_HEIGHT + cursorY }}
-                className="pointer-events-none absolute left-0 right-0 h-px border-t border-dashed border-blue-500/70 dark:border-blue-400/70 z-20"
+                className="pointer-events-none absolute left-0 right-0 h-px border-t border-dashed border-[#38bdf8]/80 z-20"
               />
             )}
 
@@ -1474,7 +1474,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                 {cursorY !== null && hoveredYear !== null && (
                   <div
                     style={{ top: cursorY }}
-                    className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold tabular-nums shadow pointer-events-none z-40 whitespace-nowrap"
+                    className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#38bdf8] to-[#34d399] text-slate-950 text-[11px] font-bold tabular-nums shadow pointer-events-none z-40 whitespace-nowrap"
                   >
                     {formatYear(hoveredYear)}
                   </div>

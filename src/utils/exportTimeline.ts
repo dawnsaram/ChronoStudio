@@ -316,7 +316,10 @@ function createExportBoardElement(project: Project, options: ExportFilterOptions
   wrapper.innerHTML = `
     <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;">
       <div>
-        <div style="font-size:11px;font-weight:700;color:#2563EB;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">Chrono Studio</div>
+        <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <span style="width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,#38bdf8,#34d399);display:inline-block;"></span>
+          <span style="font-size:11px;font-weight:700;color:#0284c7;letter-spacing:0.04em;text-transform:uppercase;">Chrono Studio</span>
+        </div>
         <div style="font-size:22px;font-weight:800;color:${textPrimary};line-height:1.25;">${escapeHtml(
           project.title
         )}</div>

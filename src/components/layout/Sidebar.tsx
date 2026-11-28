@@ -199,7 +199,7 @@ export const Sidebar: React.FC = () => {
           {mode === 'edit' && (
             <button
               onClick={() => openNewEventDrawer({ trackId: sortedTracks[0]?.id })}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#38bdf8] to-[#34d399] hover:brightness-105 text-slate-950 text-sm font-bold shadow-sm transition-all"
             >
               <Plus className="w-4 h-4" />
               새 사건 카드 추가
@@ -482,9 +482,9 @@ export const Sidebar: React.FC = () => {
                   <button
                     key={tag}
                     onClick={() => toggleTagFilter(tag)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
                       active
-                        ? 'bg-blue-600 text-white shadow-sm'
+                        ? 'bg-[#38bdf8] text-slate-950 shadow-sm'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -556,7 +556,7 @@ export const Sidebar: React.FC = () => {
                   step={0.1}
                   value={zoomLevel}
                   onChange={(e) => setZoomLevel(parseFloat(e.target.value))}
-                  className="flex-1 accent-blue-600 cursor-pointer"
+                  className="flex-1 accent-[#38bdf8] cursor-pointer"
                 />
                 <button
                   onClick={() => setZoomLevel(zoomLevel + 0.25)}
@@ -572,7 +572,7 @@ export const Sidebar: React.FC = () => {
               onClick={toggleShowRelations}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
                 showRelations
-                  ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-[#34d399]/60 text-emerald-700 dark:text-[#34d399]'
                   : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
               }`}
             >

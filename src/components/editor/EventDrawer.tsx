@@ -9,7 +9,7 @@ import { formatEventDate } from '../../utils/yearFormat';
 
 const pickerPin = L.divIcon({
   className: 'chrono-picker-pin',
-  html: `<div style="width:16px;height:16px;border-radius:9999px;background:#2563EB;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
+  html: `<div style="width:16px;height:16px;border-radius:9999px;background:#38bdf8;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
@@ -371,9 +371,9 @@ export const EventDrawer: React.FC = () => {
                     type="button"
                     key={tag}
                     onClick={() => handleToggleTag(tag)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
                       active
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-[#38bdf8] text-slate-950'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -789,7 +789,7 @@ export const EventDrawer: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                className="px-4 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-[#38bdf8] to-[#34d399] hover:brightness-105 text-slate-950 shadow-sm transition-all"
               >
                 {existingEvent ? '변경 사항 저장' : '사건 추가'}
               </button>
