@@ -210,6 +210,7 @@ export const EventDrawer: React.FC = () => {
             {existingEvent ? '역사 사건 수정' : '새 역사 사건 추가'}
           </h3>
           <button
+            type="button"
             onClick={closeDrawer}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
@@ -217,8 +218,49 @@ export const EventDrawer: React.FC = () => {
           </button>
         </div>
 
+        {/* Sticky Top Action Bar */}
+        <div className="shrink-0 px-5 py-2.5 bg-slate-50/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          {existingEvent ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm(`'${existingEvent.title}' 사건을 삭제할까요?`)) {
+                  deleteEvent(existingEvent.id);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              삭제
+            </button>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={closeDrawer}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              form="event-drawer-form"
+              className="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-[#38bdf8] to-[#34d399] hover:brightness-105 text-slate-950 shadow-sm transition-all"
+            >
+              {existingEvent ? '변경 사항 저장' : '사건 추가'}
+            </button>
+          </div>
+        </div>
+
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto chrono-scroll p-5 space-y-4">
+        <form
+          id="event-drawer-form"
+          onSubmit={handleSubmit}
+          className="flex-1 overflow-y-auto chrono-scroll p-5 space-y-4"
+        >
           {/* Country Tracks (Multi-select) */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -757,42 +799,6 @@ export const EventDrawer: React.FC = () => {
                 placeholder="https://ko.wikipedia.org/..."
                 className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
               />
-            </div>
-          </div>
-
-          {/* Footer Buttons */}
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-            {existingEvent ? (
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm(`'${existingEvent.title}' 사건을 삭제할까요?`)) {
-                    deleteEvent(existingEvent.id);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-                삭제
-              </button>
-            ) : (
-              <div />
-            )}
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={closeDrawer}
-                className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                취소
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-[#38bdf8] to-[#34d399] hover:brightness-105 text-slate-950 shadow-sm transition-all"
-              >
-                {existingEvent ? '변경 사항 저장' : '사건 추가'}
-              </button>
             </div>
           </div>
         </form>
