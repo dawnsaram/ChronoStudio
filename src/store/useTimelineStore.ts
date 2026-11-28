@@ -1,0 +1,539 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import {
+  CountryTrack,
+  DraftEventDefaults,
+  EventLocation,
+  getEventTrackIds,
+  HistoryEvent,
+  Project,
+  StudyOptions,
+  TrackColor,
+  ViewOrientation,
+  WorkspaceMode,
+} from '../types/timeline';
+import {
+  createEastAsiaModernTemplate,
+  createEmptyProject,
+  TRACK_COLOR_PRESETS,
+} from '../data/sampleProjects';
+
+interface ScrollRequest {
+  eventId: string;
+  nonce: number;
+}
+
+interface TimelineStoreState {
+  projects: Project[];
+  activeProjectId: string;
+
+  // Workspace UI
+  mode: WorkspaceMode;
+  darkMode: boolean;
+  sidebarOpen: boolean;
+  mapOpen: boolean;
+  mapExpanded: boolean;
+  viewOrientation: ViewOrientation;
+  zoomLevel: number; // 0.5 (century compact) ~ 2.5 (detailed year)
+
+  // Filters
+  selectedTags: string[];
+  searchQuery: string;
+
+  // Cross-component sync
+  selectedEventId: string | null;
+  hoveredYear: number | null;
+  visibleYearRange: [number, number] | null;
+  timeSyncMapFilter: boolean;
+  scrollRequest: ScrollRequest | null;
+
+  // Study mode
+  studyOptions: StudyOptions;
+  revealedEventIds: string[];
+
+  // Editor drawer
+  drawerOpen: boolean;
+  editingEventId: string | null;
+  draftDefaults: DraftEventDefaults | null;
+
+  // User-saved reusable locations
+  savedLocations: EventLocation[];
+
+  // Project actions
+  setActiveProject: (projectId: string) => void;
+  updateProjectTitle: (title: string) => void;
+  createProject: (title?: string) => void;
+  resetToDefaultTemplate: () => void;
+  importProjectJson: (project: Project) => void;
+  deleteProject: (projectId: string) => void;
+
+  // Track actions
+  addTrack: (name: string, color?: TrackColor) => void;
+  updateTrack: (trackId: string, patch: Partial<Omit<CountryTrack, 'id'>>) => void;
+  deleteTrack: (trackId: string) => void;
+  toggleTrackVisibility: (trackId: string) => void;
+  moveTrackOrder: (trackId: string, direction: 'up' | 'down') => void;
+  reorderTracks: (sourceTrackId: string, targetTrackId: string) => void;
+
+  // Event actions
+  addEvent: (event: Omit<HistoryEvent, 'id'>) => HistoryEvent;
+  updateEvent: (eventId: string, patch: Partial<Omit<HistoryEvent, 'id'>>) => void;
+  deleteEvent: (eventId: string) => void;
+  toggleEventReview: (eventId: string) => void;
+
+  // UI actions
+  setMode: (mode: WorkspaceMode) => void;
+  toggleDarkMode: () => void;
+  setSidebarOpen: (open: boolean) => void;
+  toggleSidebar: () => void;
+  setMapOpen: (open: boolean) => void;
+  toggleMapOpen: () => void;
+  setMapExpanded: (expanded: boolean) => void;
+  setViewOrientation: (orientation: ViewOrientation) => void;
+  setZoomLevel: (zoom: number) => void;
+  toggleTagFilter: (tag: string) => void;
+  clearFilters: () => void;
+  setSearchQuery: (query: string) => void;
+
+  // Sync actions
+  selectEvent: (eventId: string | null, options?: { scrollTimeline?: boolean }) => void;
+  setHoveredYear: (year: number | null) => void;
+  setVisibleYearRange: (range: [number, number] | null) => void;
+  toggleTimeSyncMapFilter: () => void;
+  jumpToEventInStudyMode: (eventId: string) => void;
+
+  // Study actions
+  setStudyOption: <K extends keyof StudyOptions>(key: K, value: StudyOptions[K]) => void;
+  toggleRevealEvent: (eventId: string) => void;
+  revealAllEvents: () => void;
+  resetRevealedEvents: () => void;
+
+  // Drawer actions
+  openNewEventDrawer: (defaults?: DraftEventDefaults) => void;
+  openEditEventDrawer: (eventId: string) => void;
+  closeDrawer: () => void;
+
+  // Saved location actions
+  saveLocation: (location: EventLocation) => void;
+  deleteSavedLocation: (name: string) => void;
+}
+
+const initialTemplate = createEastAsiaModernTemplate();
+
+function mutateActiveProject(
+  projects: Project[],
+  activeProjectId: string,
+  updater: (project: Project) => Project
+): Project[] {
+  const now = new Date().toISOString();
+  return projects.map((p) =>
+    p.id === activeProjectId ? { ...updater(p), updatedAt: now } : p
+  );
+}
+
+function upsertSavedLocation(
+  list: EventLocation[],
+  location?: EventLocation
+): EventLocation[] {
+  if (!location || !location.name.trim()) return list;
+  const cleaned: EventLocation = {
+    name: location.name.trim(),
+    lat: location.lat,
+    lng: location.lng,
+  };
+  const filtered = list.filter((item) => item.name !== cleaned.name);
+  return [cleaned, ...filtered];
+}
+
+export const useTimelineStore = create<TimelineStoreState>()(
+  persist(
+    (set, get) => ({
+      projects: [initialTemplate],
+      activeProjectId: initialTemplate.id,
+
+      mode: 'edit',
+      darkMode: false,
+      sidebarOpen: true,
+      mapOpen: false,
+      mapExpanded: false,
+      viewOrientation: 'horizontal',
+      zoomLevel: 1.2,
+
+      selectedTags: [],
+      searchQuery: '',
+
+      selectedEventId: null,
+      hoveredYear: null,
+      visibleYearRange: null,
+      timeSyncMapFilter: true,
+      scrollRequest: null,
+
+      studyOptions: {
+        hideYear: false,
+        hideTitle: false,
+        reviewOnly: false,
+      },
+      revealedEventIds: [],
+
+      drawerOpen: false,
+      editingEventId: null,
+      draftDefaults: null,
+
+      savedLocations: [],
+
+      setActiveProject: (projectId) =>
+        set({
+          activeProjectId: projectId,
+          selectedEventId: null,
+          drawerOpen: false,
+          editingEventId: null,
+          selectedTags: [],
+          searchQuery: '',
+          revealedEventIds: [],
+        }),
+
+      updateProjectTitle: (title) =>
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            title: title.trim() || p.title,
+          })),
+        })),
+
+      createProject: (title) => {
+        const newProj = createEmptyProject(title);
+        set((state) => ({
+          projects: [newProj, ...state.projects],
+          activeProjectId: newProj.id,
+          selectedEventId: null,
+          drawerOpen: false,
+          mode: 'edit',
+        }));
+      },
+
+      resetToDefaultTemplate: () => {
+        const fresh = createEastAsiaModernTemplate();
+        set((state) => {
+          const exists = state.projects.some((p) => p.id === fresh.id);
+          const projects = exists
+            ? state.projects.map((p) => (p.id === fresh.id ? fresh : p))
+            : [fresh, ...state.projects];
+          return {
+            projects,
+            activeProjectId: fresh.id,
+            selectedEventId: null,
+            drawerOpen: false,
+            selectedTags: [],
+            searchQuery: '',
+          };
+        });
+      },
+
+      importProjectJson: (project) => {
+        const imported: Project = {
+          ...project,
+          id: `imported-${Date.now()}`,
+          updatedAt: new Date().toISOString(),
+        };
+        set((state) => ({
+          projects: [imported, ...state.projects],
+          activeProjectId: imported.id,
+          selectedEventId: null,
+          drawerOpen: false,
+        }));
+      },
+
+      deleteProject: (projectId) => {
+        set((state) => {
+          if (state.projects.length <= 1) return state;
+          const remaining = state.projects.filter((p) => p.id !== projectId);
+          const nextActive =
+            state.activeProjectId === projectId ? remaining[0].id : state.activeProjectId;
+          return {
+            projects: remaining,
+            activeProjectId: nextActive,
+            selectedEventId: null,
+            drawerOpen: false,
+          };
+        });
+      },
+
+      addTrack: (name, color) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => {
+            const preset =
+              color || TRACK_COLOR_PRESETS[p.tracks.length % TRACK_COLOR_PRESETS.length].color;
+            const newTrack: CountryTrack = {
+              id: `track-${Date.now()}`,
+              name: name.trim() || `트랙 ${p.tracks.length + 1}`,
+              color: preset,
+              isVisible: true,
+              order: p.tracks.length,
+            };
+            return { ...p, tracks: [...p.tracks, newTrack] };
+          }),
+        }));
+      },
+
+      updateTrack: (trackId, patch) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            tracks: p.tracks.map((t) => (t.id === trackId ? { ...t, ...patch } : t)),
+          })),
+        }));
+      },
+
+      deleteTrack: (trackId) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => {
+            if (p.tracks.length <= 1) return p;
+            const tracks = p.tracks
+              .filter((t) => t.id !== trackId)
+              .map((t, idx) => ({ ...t, order: idx }));
+            const events = p.events.reduce<HistoryEvent[]>((acc, ev) => {
+              const remainingIds = getEventTrackIds(ev).filter((id) => id !== trackId);
+              if (remainingIds.length === 0) return acc;
+              acc.push({
+                ...ev,
+                trackId: remainingIds[0],
+                trackIds: remainingIds.length > 1 ? remainingIds : undefined,
+              });
+              return acc;
+            }, []);
+            return { ...p, tracks, events };
+          }),
+        }));
+      },
+
+      toggleTrackVisibility: (trackId) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            tracks: p.tracks.map((t) =>
+              t.id === trackId ? { ...t, isVisible: !t.isVisible } : t
+            ),
+          })),
+        }));
+      },
+
+      moveTrackOrder: (trackId, direction) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => {
+            const sorted = [...p.tracks].sort((a, b) => a.order - b.order);
+            const idx = sorted.findIndex((t) => t.id === trackId);
+            const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+            if (idx < 0 || targetIdx < 0 || targetIdx >= sorted.length) return p;
+            const swapped = [...sorted];
+            [swapped[idx], swapped[targetIdx]] = [swapped[targetIdx], swapped[idx]];
+            return {
+              ...p,
+              tracks: swapped.map((t, i) => ({ ...t, order: i })),
+            };
+          }),
+        }));
+      },
+
+      reorderTracks: (sourceTrackId, targetTrackId) => {
+        if (sourceTrackId === targetTrackId) return;
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => {
+            const sorted = [...p.tracks].sort((a, b) => a.order - b.order);
+            const fromIdx = sorted.findIndex((t) => t.id === sourceTrackId);
+            const toIdx = sorted.findIndex((t) => t.id === targetTrackId);
+            if (fromIdx < 0 || toIdx < 0) return p;
+            const reordered = [...sorted];
+            const [moved] = reordered.splice(fromIdx, 1);
+            reordered.splice(toIdx, 0, moved);
+            return {
+              ...p,
+              tracks: reordered.map((t, i) => ({ ...t, order: i })),
+            };
+          }),
+        }));
+      },
+
+      addEvent: (eventInput) => {
+        const newEvent: HistoryEvent = {
+          ...eventInput,
+          id: `ev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        };
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            events: [...p.events, newEvent],
+          })),
+          savedLocations: upsertSavedLocation(state.savedLocations, newEvent.location),
+          selectedEventId: newEvent.id,
+        }));
+        return newEvent;
+      },
+
+      updateEvent: (eventId, patch) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            events: p.events.map((e) => (e.id === eventId ? { ...e, ...patch } : e)),
+          })),
+          savedLocations: upsertSavedLocation(state.savedLocations, patch.location),
+        }));
+      },
+
+      deleteEvent: (eventId) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            events: p.events.filter((e) => e.id !== eventId),
+          })),
+          selectedEventId: state.selectedEventId === eventId ? null : state.selectedEventId,
+          drawerOpen: state.editingEventId === eventId ? false : state.drawerOpen,
+          editingEventId: state.editingEventId === eventId ? null : state.editingEventId,
+        }));
+      },
+
+      toggleEventReview: (eventId) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            events: p.events.map((e) =>
+              e.id === eventId ? { ...e, needsReview: !e.needsReview } : e
+            ),
+          })),
+        }));
+      },
+
+      setMode: (mode) =>
+        set((state) => ({
+          mode,
+          drawerOpen: mode === 'edit' ? state.drawerOpen : false,
+          mapExpanded: mode === 'quiz' ? false : state.mapExpanded,
+        })),
+
+      toggleDarkMode: () => set((state) => ({ darkMode: !state.darkMode })),
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
+      toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+      setMapOpen: (open) => set({ mapOpen: open, mapExpanded: open ? get().mapExpanded : false }),
+      toggleMapOpen: () =>
+        set((state) => ({
+          mapOpen: !state.mapOpen,
+          mapExpanded: !state.mapOpen ? state.mapExpanded : false,
+        })),
+      setMapExpanded: (expanded) => set({ mapExpanded: expanded }),
+      setViewOrientation: (viewOrientation) => set({ viewOrientation }),
+      setZoomLevel: (zoomLevel) =>
+        set({ zoomLevel: Math.max(0.5, Math.min(2.5, Number(zoomLevel.toFixed(2)))) }),
+
+      toggleTagFilter: (tag) =>
+        set((state) => ({
+          selectedTags: state.selectedTags.includes(tag)
+            ? state.selectedTags.filter((t) => t !== tag)
+            : [...state.selectedTags, tag],
+        })),
+
+      clearFilters: () =>
+        set((state) => ({
+          selectedTags: [],
+          searchQuery: '',
+          studyOptions: { ...state.studyOptions, reviewOnly: false },
+        })),
+
+      setSearchQuery: (searchQuery) => set({ searchQuery }),
+
+      selectEvent: (eventId, options) =>
+        set((state) => ({
+          selectedEventId: eventId,
+          scrollRequest:
+            eventId && options?.scrollTimeline
+              ? { eventId, nonce: Date.now() }
+              : state.scrollRequest,
+        })),
+
+      setHoveredYear: (hoveredYear) => set({ hoveredYear }),
+      setVisibleYearRange: (visibleYearRange) => set({ visibleYearRange }),
+      toggleTimeSyncMapFilter: () =>
+        set((state) => ({ timeSyncMapFilter: !state.timeSyncMapFilter })),
+
+      jumpToEventInStudyMode: (eventId) =>
+        set((state) => ({
+          mode: 'study',
+          drawerOpen: false,
+          selectedEventId: eventId,
+          selectedTags: [],
+          searchQuery: '',
+          studyOptions: { ...state.studyOptions, reviewOnly: false },
+          scrollRequest: { eventId, nonce: Date.now() },
+        })),
+
+      setStudyOption: (key, value) =>
+        set((state) => ({
+          studyOptions: { ...state.studyOptions, [key]: value },
+          revealedEventIds: key === 'hideYear' || key === 'hideTitle' ? [] : state.revealedEventIds,
+        })),
+
+      toggleRevealEvent: (eventId) =>
+        set((state) => ({
+          revealedEventIds: state.revealedEventIds.includes(eventId)
+            ? state.revealedEventIds.filter((id) => id !== eventId)
+            : [...state.revealedEventIds, eventId],
+        })),
+
+      revealAllEvents: () => {
+        const active = get().projects.find((p) => p.id === get().activeProjectId);
+        if (!active) return;
+        set({ revealedEventIds: active.events.map((e) => e.id) });
+      },
+
+      resetRevealedEvents: () => set({ revealedEventIds: [] }),
+
+      openNewEventDrawer: (defaults) =>
+        set({
+          drawerOpen: true,
+          editingEventId: null,
+          draftDefaults: defaults || null,
+        }),
+
+      openEditEventDrawer: (eventId) =>
+        set({
+          drawerOpen: true,
+          editingEventId: eventId,
+          draftDefaults: null,
+          selectedEventId: eventId,
+        }),
+
+      closeDrawer: () =>
+        set({
+          drawerOpen: false,
+          editingEventId: null,
+          draftDefaults: null,
+        }),
+
+      saveLocation: (location) =>
+        set((state) => ({
+          savedLocations: upsertSavedLocation(state.savedLocations, location),
+        })),
+
+      deleteSavedLocation: (name) =>
+        set((state) => ({
+          savedLocations: state.savedLocations.filter((item) => item.name !== name),
+        })),
+    }),
+    {
+      name: 'chrono-studio-storage-v1',
+      partialize: (state) => ({
+        projects: state.projects,
+        activeProjectId: state.activeProjectId,
+        darkMode: state.darkMode,
+        viewOrientation: state.viewOrientation,
+        zoomLevel: state.zoomLevel,
+        timeSyncMapFilter: state.timeSyncMapFilter,
+        savedLocations: state.savedLocations,
+      }),
+    }
+  )
+);
+
+export function useActiveProject(): Project {
+  const projects = useTimelineStore((s) => s.projects);
+  const activeProjectId = useTimelineStore((s) => s.activeProjectId);
+  return projects.find((p) => p.id === activeProjectId) || projects[0];
+}
