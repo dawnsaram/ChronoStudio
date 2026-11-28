@@ -195,6 +195,7 @@ export const EventCard: React.FC<EventCardProps> = ({
       {event.summary && isSummaryVisible && (
         <MarkdownSummary
           content={event.summary}
+          accentColor={track.color.accent}
           className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed transition-all ${
             fillHeight ? 'flex-1 min-h-0 overflow-y-auto chrono-scroll pr-1' : ''
           } ${

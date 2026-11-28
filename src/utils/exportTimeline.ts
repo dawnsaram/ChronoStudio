@@ -149,7 +149,8 @@ function renderCardHtml(
   const summaryHtml = ev.summary
     ? `<div style="margin-top:6px;font-size:12px;line-height:1.55;color:${bodyColor};">${renderMarkdownToHtml(
         ev.summary,
-        darkMode
+        darkMode,
+        primary.color.accent
       )}</div>`
     : '';
 

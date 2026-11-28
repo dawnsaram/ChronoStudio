@@ -225,6 +225,7 @@ export const MapPanel: React.FC = () => {
                     {ev.summary && (
                       <MarkdownSummary
                         content={ev.summary}
+                        accentColor={trackInfo.accent}
                         className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-0.5"
                       />
                     )}
