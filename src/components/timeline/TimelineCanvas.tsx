@@ -837,55 +837,76 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             ? `url(#chrono-arrow-active-${orientation})`
             : `url(#chrono-arrow-default-${orientation})`;
 
-          let x1: number, y1: number, x2: number, y2: number, pathD: string, mx: number, my: number;
+          let x1: number,
+            y1: number,
+            x2: number,
+            y2: number,
+            cx: number,
+            cy: number;
+
+          const fromCenterX = from.x + from.width / 2;
+          const fromCenterY = from.y + from.height / 2;
+          const toCenterX = to.x + to.width / 2;
+          const toCenterY = to.y + to.height / 2;
 
           if (orientation === 'horizontal') {
-            if (to.x >= from.x + from.width - 12) {
-              x1 = from.x + from.width;
-              y1 = from.y + from.height / 2;
-              x2 = to.x - 4;
-              y2 = to.y + to.height / 2;
-              const dx = Math.max(36, Math.abs(x2 - x1) * 0.45);
-              pathD = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
-              mx = (x1 + x2) / 2;
-              my = (y1 + y2) / 2;
+            const sameBand = Math.abs(toCenterY - fromCenterY) < 44;
+            if (sameBand) {
+              // Top-edge to top-edge upward arch
+              const leftToRight = toCenterX >= fromCenterX;
+              x1 = leftToRight ? from.x + from.width * 0.72 : from.x + from.width * 0.28;
+              y1 = from.y - 2;
+              x2 = leftToRight ? to.x + to.width * 0.28 : to.x + to.width * 0.72;
+              y2 = to.y - 3;
+              const archLift = Math.min(68, Math.max(26, Math.abs(x2 - x1) * 0.22));
+              cx = (x1 + x2) / 2;
+              cy = Math.min(y1, y2) - archLift;
             } else {
-              const goingDown = to.y >= from.y;
-              x1 = from.x + from.width / 2;
-              y1 = goingDown ? from.y + from.height : from.y;
-              x2 = to.x + to.width / 2;
-              y2 = goingDown ? to.y - 4 : to.y + to.height + 4;
-              const dy = Math.max(28, Math.abs(y2 - y1) * 0.45);
-              pathD = `M ${x1} ${y1} C ${x1} ${goingDown ? y1 + dy : y1 - dy}, ${x2} ${
-                goingDown ? y2 - dy : y2 + dy
-              }, ${x2} ${y2}`;
-              mx = (x1 + x2) / 2;
-              my = (y1 + y2) / 2;
+              // Cross-track: connect nearest outer edges (bottom→top or top→bottom) with an outward arch
+              const goingDown = toCenterY > fromCenterY;
+              const leftToRight = toCenterX >= fromCenterX;
+              x1 = leftToRight ? from.x + from.width * 0.75 : from.x + from.width * 0.25;
+              y1 = goingDown ? from.y + from.height + 2 : from.y - 2;
+              x2 = leftToRight ? to.x + to.width * 0.25 : to.x + to.width * 0.75;
+              y2 = goingDown ? to.y - 3 : to.y + to.height + 3;
+              const dx = x2 - x1;
+              const dy = y2 - y1;
+              const dist = Math.hypot(dx, dy) || 1;
+              const bend = Math.min(54, Math.max(20, dist * 0.18));
+              // Bow smoothly outward perpendicular to chord
+              const dir = leftToRight ? 1 : -1;
+              cx = (x1 + x2) / 2 + ((-dy / dist) * bend * dir);
+              cy = (y1 + y2) / 2 + ((dx / dist) * bend * dir * -0.4);
             }
           } else {
-            if (to.y >= from.y + from.height - 12) {
-              x1 = from.x + from.width / 2;
-              y1 = from.y + from.height;
-              x2 = to.x + to.width / 2;
-              y2 = to.y - 4;
-              const dy = Math.max(32, Math.abs(y2 - y1) * 0.45);
-              pathD = `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`;
-              mx = (x1 + x2) / 2;
-              my = (y1 + y2) / 2;
+            const sameColumn = Math.abs(toCenterX - fromCenterX) < 64;
+            if (sameColumn) {
+              // Right-edge to right-edge rightward arch
+              const topToBottom = toCenterY >= fromCenterY;
+              x1 = from.x + from.width + 2;
+              y1 = topToBottom ? from.y + from.height * 0.72 : from.y + from.height * 0.28;
+              x2 = to.x + to.width + 3;
+              y2 = topToBottom ? to.y + to.height * 0.28 : to.y + to.height * 0.72;
+              const archOut = Math.min(64, Math.max(26, Math.abs(y2 - y1) * 0.2));
+              cx = Math.max(x1, x2) + archOut;
+              cy = (y1 + y2) / 2;
             } else {
-              const goingRight = to.x >= from.x;
-              x1 = goingRight ? from.x + from.width : from.x;
-              y1 = from.y + from.height / 2;
-              x2 = goingRight ? to.x - 4 : to.x + to.width + 4;
-              y2 = to.y + to.height / 2;
-              const dx = Math.max(32, Math.abs(x2 - x1) * 0.45);
-              pathD = `M ${x1} ${y1} C ${goingRight ? x1 + dx : x1 - dx} ${y1}, ${
-                goingRight ? x2 - dx : x2 + dx
-              } ${y2}, ${x2} ${y2}`;
-              mx = (x1 + x2) / 2;
-              my = (y1 + y2) / 2;
+              // Cross-column: connect facing side edges (right→left or left→right) with an arch
+              const goingRight = toCenterX > fromCenterX;
+              x1 = goingRight ? from.x + from.width + 2 : from.x - 2;
+              y1 = from.y + from.height * 0.5;
+              x2 = goingRight ? to.x - 3 : to.x + to.width + 3;
+              y2 = to.y + to.height * 0.5;
+              const archLift = Math.min(56, Math.max(22, Math.abs(x2 - x1) * 0.22));
+              cx = (x1 + x2) / 2;
+              cy = Math.min(y1, y2) - archLift;
             }
           }
+
+          const pathD = `M ${x1} ${y1} Q ${cx} ${cy}, ${x2} ${y2}`;
+          // Exact quadratic Bézier midpoint (t = 0.5)
+          const mx = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
+          const my = 0.25 * y1 + 0.5 * cy + 0.25 * y2;
 
           return (
             <g key={rel.id} className="group">
@@ -906,12 +927,20 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                   <title>클릭하여 인과 화살표 삭제</title>
                 </path>
               )}
+              <circle
+                cx={x1}
+                cy={y1}
+                r={isActive ? 3.5 : 2.5}
+                fill={stroke}
+                fillOpacity={isActive ? 0.95 : 0.7}
+              />
               <path
                 d={pathD}
                 fill="none"
                 stroke={stroke}
                 strokeWidth={isActive ? 2.5 : 1.8}
-                strokeOpacity={isActive ? 0.95 : 0.65}
+                strokeOpacity={isActive ? 0.95 : 0.68}
+                strokeLinecap="round"
                 markerEnd={markerEnd}
               />
               {rel.label && (
