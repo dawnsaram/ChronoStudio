@@ -14,6 +14,7 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  Waves,
   X,
   ZoomIn,
   ZoomOut,
@@ -100,6 +101,8 @@ export const Sidebar: React.FC = () => {
     setZoomLevel,
     showRelations,
     toggleShowRelations,
+    compressEmptyGaps,
+    toggleCompressEmptyGaps,
     selectedTags,
     toggleTagFilter,
     clearFilters,
@@ -582,6 +585,24 @@ export const Sidebar: React.FC = () => {
               </span>
               <span className="text-[11px] font-bold tabular-nums">
                 {showRelations ? 'ON' : 'OFF'} ({(project.relations || []).length})
+              </span>
+            </button>
+
+            {/* Empty Year Gap Compression (Wavy Line) Toggle */}
+            <button
+              onClick={toggleCompressEmptyGaps}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                compressEmptyGaps
+                  ? 'bg-sky-50 dark:bg-sky-950/50 border-[#38bdf8]/60 text-sky-700 dark:text-[#38bdf8]'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Waves className="w-3.5 h-3.5" />
+                빈 연도 구간 생략 (물결선)
+              </span>
+              <span className="text-[11px] font-bold tabular-nums">
+                {compressEmptyGaps ? 'ON' : 'OFF'}
               </span>
             </button>
           </div>

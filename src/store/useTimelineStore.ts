@@ -37,6 +37,7 @@ interface TimelineStoreState {
   viewOrientation: ViewOrientation;
   zoomLevel: number; // 0.5 (century compact) ~ 2.5 (detailed year)
   showRelations: boolean;
+  compressEmptyGaps: boolean;
 
   // Filters
   selectedTags: string[];
@@ -87,6 +88,7 @@ interface TimelineStoreState {
   addRelation: (fromEventId: string, toEventId: string, label?: string) => void;
   deleteRelation: (relationId: string) => void;
   toggleShowRelations: () => void;
+  toggleCompressEmptyGaps: () => void;
 
   // UI actions
   setMode: (mode: WorkspaceMode) => void;
@@ -166,6 +168,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
       viewOrientation: 'horizontal',
       zoomLevel: 1.2,
       showRelations: true,
+      compressEmptyGaps: true,
 
       selectedTags: [],
       searchQuery: '',
@@ -440,6 +443,8 @@ export const useTimelineStore = create<TimelineStoreState>()(
       },
 
       toggleShowRelations: () => set((state) => ({ showRelations: !state.showRelations })),
+      toggleCompressEmptyGaps: () =>
+        set((state) => ({ compressEmptyGaps: !state.compressEmptyGaps })),
 
       toggleEventReview: (eventId) => {
         set((state) => ({
@@ -579,6 +584,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
         viewOrientation: state.viewOrientation,
         zoomLevel: state.zoomLevel,
         showRelations: state.showRelations,
+        compressEmptyGaps: state.compressEmptyGaps,
         timeSyncMapFilter: state.timeSyncMapFilter,
         savedLocations: state.savedLocations,
       }),

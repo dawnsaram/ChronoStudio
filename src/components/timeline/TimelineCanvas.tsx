@@ -4,6 +4,7 @@ import { useActiveProject, useTimelineStore } from '../../store/useTimelineStore
 import { CountryTrack, getEventTrackIds, HistoryEvent } from '../../types/timeline';
 import { EventCard } from './EventCard';
 import { formatYear, formatYearShort } from '../../utils/yearFormat';
+import { buildTimelineScale } from '../../utils/timelineScale';
 
 interface TimelineCanvasProps {
   exportRef: React.RefObject<HTMLDivElement>;
@@ -61,6 +62,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     zoomLevel,
     setZoomLevel,
     showRelations,
+    compressEmptyGaps,
     selectedTags,
     searchQuery,
     selectedEventId,
@@ -114,12 +116,21 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     });
   }, [project.events, selectedTags, searchQuery, mode, studyOptions.reviewOnly]);
 
+  // Events belonging to currently visible tracks (for scale & gap compression)
+  const visibleTrackEvents = useMemo(
+    () =>
+      filteredEvents.filter((e) =>
+        getEventTrackIds(e).some((id) => visibleTrackIdSet.has(id))
+      ),
+    [filteredEvents, visibleTrackIdSet]
+  );
+
   // Compute timeline year bounds based on currently visible tracks' events
   const { minYear, maxYear, tickStep } = useMemo(() => {
-    const visibleTrackEvents = project.events.filter((e) =>
+    const allVisibleTrackEvents = project.events.filter((e) =>
       getEventTrackIds(e).some((id) => visibleTrackIdSet.has(id))
     );
-    const sourceEvents = visibleTrackEvents.length > 0 ? visibleTrackEvents : project.events;
+    const sourceEvents = allVisibleTrackEvents.length > 0 ? allVisibleTrackEvents : project.events;
     const allYears = sourceEvents.flatMap((e) =>
       e.endYear ? [e.startYear, e.endYear] : [e.startYear]
     );
@@ -137,20 +148,23 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
 
   const pixelsPerYear = 4.2 * zoomLevel;
   const cardWidth = zoomLevel < 0.9 ? 168 : zoomLevel < 1.4 ? 228 : 256;
-  const timelineTrackWidth = Math.max(
-    900,
-    (maxYear - minYear) * pixelsPerYear + LANE_PADDING_X * 2 + cardWidth
+
+  const horizontalScale = useMemo(
+    () =>
+      buildTimelineScale({
+        events: visibleTrackEvents,
+        minYear,
+        maxYear,
+        pixelsPerYear,
+        padding: LANE_PADDING_X,
+        compressGaps: compressEmptyGaps,
+      }),
+    [visibleTrackEvents, minYear, maxYear, pixelsPerYear, compressEmptyGaps]
   );
 
-  const yearToX = useCallback(
-    (year: number) => LANE_PADDING_X + (year - minYear) * pixelsPerYear,
-    [minYear, pixelsPerYear]
-  );
-
-  const xToYear = useCallback(
-    (x: number) => Math.round(minYear + (x - LANE_PADDING_X) / pixelsPerYear),
-    [minYear, pixelsPerYear]
-  );
+  const timelineTrackWidth = Math.max(900, Math.round(horizontalScale.contentSpan + cardWidth));
+  const yearToX = horizontalScale.yearToPos;
+  const xToYear = horizontalScale.posToYear;
 
   // Partition events into single-visible-track vs multi-visible-track
   const { singleTrackEventsByTrack, multiTrackEvents } = useMemo(() => {
@@ -289,34 +303,41 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     hSpanProtrusion,
   ]);
 
-  // Year ruler ticks
+  // Year ruler ticks (excluding ticks hidden inside compressed wavy gaps)
   const ticks = useMemo(() => {
     const arr: number[] = [];
     const start = Math.ceil(minYear / tickStep) * tickStep;
     for (let y = start; y <= maxYear; y += tickStep) {
-      arr.push(y);
+      const insideGap = horizontalScale.gaps.some((g) => y > g.startYear && y < g.endYear);
+      if (!insideGap) arr.push(y);
     }
     return arr;
-  }, [minYear, maxYear, tickStep]);
+  }, [minYear, maxYear, tickStep, horizontalScale.gaps]);
 
   // Update visible year range on scroll (for Map time-sync filter)
   const verticalPixelsPerYear = 4.2 * zoomLevel;
   const verticalBaseCardHeight = zoomLevel < 0.9 ? 62 : zoomLevel < 1.35 ? 114 : 148;
   const verticalColCardWidth = zoomLevel < 0.9 ? 186 : zoomLevel < 1.35 ? 236 : 260;
+
+  const verticalScale = useMemo(
+    () =>
+      buildTimelineScale({
+        events: visibleTrackEvents,
+        minYear,
+        maxYear,
+        pixelsPerYear: verticalPixelsPerYear,
+        padding: LANE_PADDING_Y,
+        compressGaps: compressEmptyGaps,
+      }),
+    [visibleTrackEvents, minYear, maxYear, verticalPixelsPerYear, compressEmptyGaps]
+  );
+
   const verticalTimelineHeight = Math.max(
     720,
-    (maxYear - minYear) * verticalPixelsPerYear + LANE_PADDING_Y * 2 + verticalBaseCardHeight
+    Math.round(verticalScale.contentSpan + verticalBaseCardHeight)
   );
-
-  const yearToY = useCallback(
-    (year: number) => LANE_PADDING_Y + (year - minYear) * verticalPixelsPerYear,
-    [minYear, verticalPixelsPerYear]
-  );
-
-  const yToYear = useCallback(
-    (y: number) => Math.round(minYear + (y - LANE_PADDING_Y) / verticalPixelsPerYear),
-    [minYear, verticalPixelsPerYear]
-  );
+  const yearToY = verticalScale.yearToPos;
+  const yToYear = verticalScale.posToYear;
 
   const vSpanProtrusion = Math.round(verticalColCardWidth * 0.5) + 12;
 
@@ -1083,6 +1104,36 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                   </div>
                 ))}
 
+                {/* Wavy Gap Indicators on Horizontal Ruler */}
+                {horizontalScale.gaps.map((gap) => (
+                  <div
+                    key={`h-ruler-gap-${gap.startYear}`}
+                    style={{ left: gap.startPos, width: gap.endPos - gap.startPos }}
+                    title={`${gap.startYear}년 ~ ${gap.endYear}년 (${gap.skippedYears}년 공백 생략)`}
+                    className="absolute top-0 bottom-0 flex flex-col items-center justify-center bg-sky-50/85 dark:bg-sky-950/60 border-x border-dashed border-[#38bdf8]/60 pointer-events-none z-10"
+                  >
+                    <svg width="28" height="14" viewBox="0 0 28 14" className="text-[#38bdf8]">
+                      <path
+                        d="M 2 5 Q 7 1, 14 5 T 26 5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M 2 10 Q 7 6, 14 10 T 26 10"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span className="text-[9px] font-bold text-sky-700 dark:text-[#38bdf8] tabular-nums leading-none">
+                      ~{gap.skippedYears}년
+                    </span>
+                  </div>
+                ))}
+
                 {/* Live Hovered Year Pill on Ruler */}
                 {cursorX !== null && hoveredYear !== null && (
                   <div
@@ -1197,6 +1248,36 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                           style={{ left: yearToX(year) }}
                           className="absolute top-0 bottom-0 w-px bg-slate-300/40 dark:bg-slate-700/30 pointer-events-none"
                         />
+                      ))}
+
+                      {/* Compressed Wavy Gap Band across Horizontal Track Lane */}
+                      {horizontalScale.gaps.map((gap) => (
+                        <div
+                          key={`h-lane-gap-${gap.startYear}`}
+                          style={{ left: gap.startPos, width: gap.endPos - gap.startPos }}
+                          className="absolute top-0 bottom-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-x border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
+                        >
+                          <svg
+                            width="20"
+                            height="100%"
+                            preserveAspectRatio="none"
+                            viewBox="0 0 20 120"
+                            className="text-[#38bdf8]/50 h-full"
+                          >
+                            <path
+                              d="M 6 0 Q 1 15, 6 30 T 6 60 T 6 90 T 6 120"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                            />
+                            <path
+                              d="M 14 0 Q 9 15, 14 30 T 14 60 T 14 90 T 14 120"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                            />
+                          </svg>
+                        </div>
                       ))}
 
                       {/* Event Cards */}
@@ -1489,6 +1570,36 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                   </div>
                 ))}
 
+                {/* Wavy Gap Indicators on Vertical Ruler */}
+                {verticalScale.gaps.map((gap) => (
+                  <div
+                    key={`v-ruler-gap-${gap.startYear}`}
+                    style={{ top: gap.startPos, height: gap.endPos - gap.startPos }}
+                    title={`${gap.startYear}년 ~ ${gap.endYear}년 (${gap.skippedYears}년 공백 생략)`}
+                    className="absolute left-0 right-0 flex flex-col items-center justify-center bg-sky-50/85 dark:bg-sky-950/60 border-y border-dashed border-[#38bdf8]/60 pointer-events-none z-10"
+                  >
+                    <svg width="28" height="14" viewBox="0 0 28 14" className="text-[#38bdf8]">
+                      <path
+                        d="M 2 5 Q 7 1, 14 5 T 26 5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M 2 10 Q 7 6, 14 10 T 26 10"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span className="text-[9px] font-bold text-sky-700 dark:text-[#38bdf8] tabular-nums leading-none mt-0.5">
+                      ~{gap.skippedYears}년
+                    </span>
+                  </div>
+                ))}
+
                 {cursorY !== null && hoveredYear !== null && (
                   <div
                     style={{ top: cursorY }}
@@ -1527,6 +1638,36 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                           style={{ top: yearToY(year) }}
                           className="absolute left-0 right-0 h-px bg-slate-300/40 dark:bg-slate-700/30 pointer-events-none"
                         />
+                      ))}
+
+                      {/* Compressed Wavy Gap Band across Vertical Track Column */}
+                      {verticalScale.gaps.map((gap) => (
+                        <div
+                          key={`v-lane-gap-${gap.startYear}`}
+                          style={{ top: gap.startPos, height: gap.endPos - gap.startPos }}
+                          className="absolute left-0 right-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-y border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
+                        >
+                          <svg
+                            width="100%"
+                            height="20"
+                            preserveAspectRatio="none"
+                            viewBox="0 0 120 20"
+                            className="text-[#38bdf8]/50 w-full"
+                          >
+                            <path
+                              d="M 0 6 Q 15 1, 30 6 T 60 6 T 90 6 T 120 6"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                            />
+                            <path
+                              d="M 0 14 Q 15 9, 30 14 T 60 14 T 90 14 T 120 14"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                            />
+                          </svg>
+                        </div>
                       ))}
 
                       {/* Event Cards */}
