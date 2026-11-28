@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { Bookmark, Check, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bookmark, Check, GitBranch, MapPin, Plus, Trash2, X } from 'lucide-react';
 import { useActiveProject, useTimelineStore } from '../../store/useTimelineStore';
 import { DEFAULT_TAG_SUGGESTIONS } from '../../data/sampleProjects';
 import { EventLocation, getEventTrackIds } from '../../types/timeline';
+import { formatEventDate } from '../../utils/yearFormat';
 
 const pickerPin = L.divIcon({
   className: 'chrono-picker-pin',
@@ -44,6 +45,8 @@ export const EventDrawer: React.FC = () => {
     addEvent,
     updateEvent,
     deleteEvent,
+    addRelation,
+    deleteRelation,
     savedLocations,
     saveLocation,
     deleteSavedLocation,
@@ -68,6 +71,9 @@ export const EventDrawer: React.FC = () => {
   const [locName, setLocName] = useState('');
   const [latInput, setLatInput] = useState('');
   const [lngInput, setLngInput] = useState('');
+  const [relDirection, setRelDirection] = useState<'outgoing' | 'incoming'>('outgoing');
+  const [relTargetId, setRelTargetId] = useState('');
+  const [relLabel, setRelLabel] = useState('');
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -104,6 +110,8 @@ export const EventDrawer: React.FC = () => {
       setLngInput('');
     }
     setCustomTag('');
+    setRelTargetId('');
+    setRelLabel('');
   }, [drawerOpen, existingEvent, draftDefaults, project.tracks]);
 
   const applyCoordinateInputs = (nextLatStr: string, nextLngStr: string) => {
@@ -580,6 +588,149 @@ export const EventDrawer: React.FC = () => {
                 : '위도·경도를 직접 입력(또는 "위도, 경도" 붙여넣기)하거나 미니 지도를 클릭해 핀을 지정하세요.'}
             </p>
           </div>
+
+          {/* Causal Relations (Arrows) when editing existing event */}
+          {existingEvent && (
+            <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                <GitBranch className="w-3.5 h-3.5 text-blue-500" />
+                인과 관계 화살표 (원인 → 결과)
+              </label>
+
+              {/* Existing relations for this event */}
+              {(() => {
+                const related = (project.relations || []).filter(
+                  (r) => r.fromEventId === existingEvent.id || r.toEventId === existingEvent.id
+                );
+                if (related.length === 0) {
+                  return (
+                    <p className="text-[11px] text-slate-400">
+                      연결된 인과 관계가 없습니다. 아래에서 원인·결과 사건을 연결할 수 있습니다.
+                    </p>
+                  );
+                }
+                return (
+                  <div className="space-y-1.5">
+                    {related.map((rel) => {
+                      const isOutgoing = rel.fromEventId === existingEvent.id;
+                      const otherId = isOutgoing ? rel.toEventId : rel.fromEventId;
+                      const otherEv = project.events.find((e) => e.id === otherId);
+                      if (!otherEv) return null;
+                      return (
+                        <div
+                          key={rel.id}
+                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                                isOutgoing
+                                  ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
+                                  : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                              }`}
+                            >
+                              {isOutgoing ? '결과 →' : '← 원인'}
+                            </span>
+                            <span className="truncate font-medium text-slate-800 dark:text-slate-100">
+                              {otherEv.title}
+                            </span>
+                            <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
+                              ({formatEventDate(otherEv)})
+                            </span>
+                            {rel.label && (
+                              <span className="text-[10px] text-blue-600 dark:text-blue-400 truncate">
+                                · {rel.label}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => deleteRelation(rel.id)}
+                            title="인과 연결 삭제"
+                            className="p-0.5 text-slate-400 hover:text-rose-500 shrink-0"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+
+              {/* Add new causal arrow */}
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setRelDirection('outgoing')}
+                    className={`py-1 px-2 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      relDirection === 'outgoing'
+                        ? 'bg-blue-600 text-white border-transparent'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    이 사건이 원인 (→)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRelDirection('incoming')}
+                    className={`py-1 px-2 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      relDirection === 'incoming'
+                        ? 'bg-emerald-600 text-white border-transparent'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    이 사건이 결과 (←)
+                  </button>
+                </div>
+
+                <select
+                  value={relTargetId}
+                  onChange={(e) => setRelTargetId(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                >
+                  <option value="">연결할 사건 선택...</option>
+                  {project.events
+                    .filter((e) => e.id !== existingEvent.id)
+                    .sort((a, b) => a.startYear - b.startYear)
+                    .map((e) => (
+                      <option key={e.id} value={e.id}>
+                        [{formatEventDate(e)}] {e.title}
+                      </option>
+                    ))}
+                </select>
+
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={relLabel}
+                    onChange={(e) => setRelLabel(e.target.value)}
+                    placeholder="관계 라벨 (선택, 예: 계기, 영향)"
+                    className="flex-1 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={!relTargetId}
+                    onClick={() => {
+                      if (!relTargetId) return;
+                      if (relDirection === 'outgoing') {
+                        addRelation(existingEvent.id, relTargetId, relLabel);
+                      } else {
+                        addRelation(relTargetId, existingEvent.id, relLabel);
+                      }
+                      setRelTargetId('');
+                      setRelLabel('');
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-semibold flex items-center gap-1 shrink-0"
+                  >
+                    <ArrowRight className="w-3 h-3" />
+                    연결
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Optional Image & Reference URL */}
           <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">

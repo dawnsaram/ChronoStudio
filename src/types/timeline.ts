@@ -42,6 +42,13 @@ export function getEventTrackIds(event: Pick<HistoryEvent, 'trackId' | 'trackIds
   return [event.trackId];
 }
 
+export interface EventRelation {
+  id: string;
+  fromEventId: string; // 원인 사건 ID
+  toEventId: string;   // 결과 사건 ID
+  label?: string;      // 선택적 인과 설명 라벨 (예: "계기", "영향")
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -50,6 +57,7 @@ export interface Project {
   updatedAt: string;
   tracks: CountryTrack[];
   events: HistoryEvent[];
+  relations?: EventRelation[];
 }
 
 export type WorkspaceMode = 'edit' | 'study' | 'quiz';

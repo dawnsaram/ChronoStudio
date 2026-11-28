@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, EyeOff, GripVertical, Plus, RotateCcw, Star } from 'lucide-react';
+import { Eye, EyeOff, GitBranch, GripVertical, Plus, RotateCcw, Star, X } from 'lucide-react';
 import { useActiveProject, useTimelineStore } from '../../store/useTimelineStore';
 import { CountryTrack, getEventTrackIds, HistoryEvent } from '../../types/timeline';
 import { EventCard } from './EventCard';
@@ -60,6 +60,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     viewOrientation,
     zoomLevel,
     setZoomLevel,
+    showRelations,
     selectedTags,
     searchQuery,
     selectedEventId,
@@ -74,6 +75,8 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     resetRevealedEvents,
     openNewEventDrawer,
     reorderTracks,
+    addRelation,
+    deleteRelation,
   } = useTimelineStore();
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -82,6 +85,8 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
   const [highlightedEventId, setHighlightedEventId] = useState<string | null>(null);
   const [draggedTrackId, setDraggedTrackId] = useState<string | null>(null);
   const [dragOverTrackId, setDragOverTrackId] = useState<string | null>(null);
+  const [connectMode, setConnectMode] = useState(false);
+  const [connectFromId, setConnectFromId] = useState<string | null>(null);
 
   const visibleTracks = useMemo(
     () => [...project.tracks].filter((t) => t.isVisible).sort((a, b) => a.order - b.order),
@@ -650,6 +655,266 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     });
   }, [verticalMultiSpans, verticalLaneMetrics, verticalColCardWidth, vSpanProtrusion]);
 
+  const handleCardSelect = useCallback(
+    (eventId: string) => {
+      if (mode === 'edit' && connectMode) {
+        if (!connectFromId) {
+          setConnectFromId(eventId);
+          selectEvent(eventId);
+        } else if (connectFromId === eventId) {
+          setConnectFromId(null);
+        } else {
+          addRelation(connectFromId, eventId);
+          setConnectFromId(null);
+          selectEvent(eventId);
+        }
+        return;
+      }
+      selectEvent(eventId);
+    },
+    [mode, connectMode, connectFromId, addRelation, selectEvent]
+  );
+
+  // Bounding boxes for causal relation arrows (Horizontal)
+  const horizontalEventBounds = useMemo(() => {
+    const map = new Map<string, { x: number; y: number; width: number; height: number }>();
+    const cardH = Math.max(54, rowHeight - 16);
+    visibleTracks.forEach((track, trackIdx) => {
+      const topOffset = horizontalLaneMetrics.tops[trackIdx] ?? 0;
+      const layout = trackLayouts.get(track.id);
+      layout?.placed.forEach((p) => {
+        map.set(p.event.id, {
+          x: p.x,
+          y: topOffset + 16 + p.row * rowHeight,
+          width: p.cardWidth,
+          height: cardH,
+        });
+      });
+    });
+    horizontalMultiEvents.forEach((m) => {
+      map.set(m.event.id, { x: m.x, y: m.top, width: m.width, height: m.height });
+    });
+    return map;
+  }, [visibleTracks, horizontalLaneMetrics, trackLayouts, rowHeight, horizontalMultiEvents]);
+
+  const totalHorizontalHeight = useMemo(
+    () => horizontalLaneMetrics.heights.reduce((sum, h) => sum + h, 0),
+    [horizontalLaneMetrics]
+  );
+
+  // Bounding boxes for causal relation arrows (Vertical)
+  const verticalEventBounds = useMemo(() => {
+    const map = new Map<string, { x: number; y: number; width: number; height: number }>();
+    visibleTracks.forEach((track, trackIdx) => {
+      const leftOffset = verticalLaneMetrics.lefts[trackIdx] ?? 0;
+      const layout = verticalTrackLayouts.get(track.id);
+      layout?.placed.forEach((p) => {
+        map.set(p.event.id, {
+          x: leftOffset + 14 + p.col * (verticalColCardWidth + 12),
+          y: p.y,
+          width: verticalColCardWidth,
+          height: p.cardHeight,
+        });
+      });
+    });
+    verticalMultiEvents.forEach((m) => {
+      map.set(m.event.id, {
+        x: m.left,
+        y: m.y,
+        width: m.width,
+        height: m.height ?? verticalBaseCardHeight,
+      });
+    });
+    return map;
+  }, [
+    visibleTracks,
+    verticalLaneMetrics,
+    verticalTrackLayouts,
+    verticalColCardWidth,
+    verticalMultiEvents,
+    verticalBaseCardHeight,
+  ]);
+
+  const activeRelations = useMemo(() => project.relations || [], [project.relations]);
+
+  const renderRelationsSvg = (
+    orientation: 'horizontal' | 'vertical',
+    boundsMap: Map<string, { x: number; y: number; width: number; height: number }>,
+    svgWidth: number,
+    svgHeight: number
+  ) => {
+    if (!showRelations || activeRelations.length === 0) return null;
+
+    const visibleRels = activeRelations
+      .map((rel) => {
+        const from = boundsMap.get(rel.fromEventId);
+        const to = boundsMap.get(rel.toEventId);
+        if (!from || !to) return null;
+        return { rel, from, to };
+      })
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+    if (visibleRels.length === 0) return null;
+
+    return (
+      <svg
+        width={svgWidth}
+        height={svgHeight}
+        style={
+          orientation === 'horizontal'
+            ? { left: STICKY_HEADER_WIDTH, top: 0 }
+            : { left: 0, top: 0 }
+        }
+        className="pointer-events-none absolute z-20 overflow-visible"
+      >
+        <defs>
+          <marker
+            id={`chrono-arrow-default-${orientation}`}
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={darkMode ? '#94a3b8' : '#64748b'} />
+          </marker>
+          <marker
+            id={`chrono-arrow-active-${orientation}`}
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB" />
+          </marker>
+        </defs>
+
+        {visibleRels.map(({ rel, from, to }) => {
+          const isActive =
+            selectedEventId === rel.fromEventId || selectedEventId === rel.toEventId;
+          const stroke = isActive ? '#2563EB' : darkMode ? '#94a3b8' : '#64748b';
+          const markerEnd = isActive
+            ? `url(#chrono-arrow-active-${orientation})`
+            : `url(#chrono-arrow-default-${orientation})`;
+
+          let x1: number, y1: number, x2: number, y2: number, pathD: string, mx: number, my: number;
+
+          if (orientation === 'horizontal') {
+            if (to.x >= from.x + from.width - 12) {
+              x1 = from.x + from.width;
+              y1 = from.y + from.height / 2;
+              x2 = to.x - 4;
+              y2 = to.y + to.height / 2;
+              const dx = Math.max(36, Math.abs(x2 - x1) * 0.45);
+              pathD = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+              mx = (x1 + x2) / 2;
+              my = (y1 + y2) / 2;
+            } else {
+              const goingDown = to.y >= from.y;
+              x1 = from.x + from.width / 2;
+              y1 = goingDown ? from.y + from.height : from.y;
+              x2 = to.x + to.width / 2;
+              y2 = goingDown ? to.y - 4 : to.y + to.height + 4;
+              const dy = Math.max(28, Math.abs(y2 - y1) * 0.45);
+              pathD = `M ${x1} ${y1} C ${x1} ${goingDown ? y1 + dy : y1 - dy}, ${x2} ${
+                goingDown ? y2 - dy : y2 + dy
+              }, ${x2} ${y2}`;
+              mx = (x1 + x2) / 2;
+              my = (y1 + y2) / 2;
+            }
+          } else {
+            if (to.y >= from.y + from.height - 12) {
+              x1 = from.x + from.width / 2;
+              y1 = from.y + from.height;
+              x2 = to.x + to.width / 2;
+              y2 = to.y - 4;
+              const dy = Math.max(32, Math.abs(y2 - y1) * 0.45);
+              pathD = `M ${x1} ${y1} C ${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`;
+              mx = (x1 + x2) / 2;
+              my = (y1 + y2) / 2;
+            } else {
+              const goingRight = to.x >= from.x;
+              x1 = goingRight ? from.x + from.width : from.x;
+              y1 = from.y + from.height / 2;
+              x2 = goingRight ? to.x - 4 : to.x + to.width + 4;
+              y2 = to.y + to.height / 2;
+              const dx = Math.max(32, Math.abs(x2 - x1) * 0.45);
+              pathD = `M ${x1} ${y1} C ${goingRight ? x1 + dx : x1 - dx} ${y1}, ${
+                goingRight ? x2 - dx : x2 + dx
+              } ${y2}, ${x2} ${y2}`;
+              mx = (x1 + x2) / 2;
+              my = (y1 + y2) / 2;
+            }
+          }
+
+          return (
+            <g key={rel.id} className="group">
+              {/* Invisible wider hit area for edit mode deletion */}
+              {mode === 'edit' && (
+                <path
+                  d={pathD}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={14}
+                  className="pointer-events-auto cursor-pointer"
+                  onClick={() => {
+                    if (confirm('이 인과 관계 화살표를 삭제할까요?')) {
+                      deleteRelation(rel.id);
+                    }
+                  }}
+                >
+                  <title>클릭하여 인과 화살표 삭제</title>
+                </path>
+              )}
+              <path
+                d={pathD}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={isActive ? 2.5 : 1.8}
+                strokeOpacity={isActive ? 0.95 : 0.65}
+                markerEnd={markerEnd}
+              />
+              {rel.label && (
+                <g
+                  transform={`translate(${mx}, ${my})`}
+                  className={mode === 'edit' ? 'pointer-events-auto cursor-pointer' : ''}
+                  onClick={() => {
+                    if (mode === 'edit' && confirm(`'${rel.label}' 인과 화살표를 삭제할까요?`)) {
+                      deleteRelation(rel.id);
+                    }
+                  }}
+                >
+                  <rect
+                    x={-(rel.label.length * 5.5 + 10)}
+                    y={-10}
+                    width={rel.label.length * 11 + 20}
+                    height={20}
+                    rx={10}
+                    fill={darkMode ? '#1e293b' : '#ffffff'}
+                    stroke={stroke}
+                    strokeWidth={1}
+                  />
+                  <text
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill={isActive ? '#2563EB' : darkMode ? '#e2e8f0' : '#334155'}
+                  >
+                    {rel.label}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    );
+  };
+
   return (
     <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-[#F8F9FA] dark:bg-slate-950 relative">
       {/* Study Mode Floating Toolbar */}
@@ -715,12 +980,48 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
         </div>
       )}
 
-      {/* Edit Mode subtle tip bar */}
+      {/* Edit Mode subtle tip bar + Causal Arrow Connect Mode */}
       {mode === 'edit' && (
-        <div className="shrink-0 px-4 py-1.5 bg-slate-50/90 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>
-            빈 트랙 공간을 <strong>더블 클릭</strong>하면 해당 연도와 국가로 새 사건을 바로 추가할 수 있습니다.
-          </span>
+        <div className="shrink-0 px-4 py-1.5 bg-slate-50/90 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              onClick={() => {
+                setConnectMode((v) => !v);
+                setConnectFromId(null);
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                connectMode
+                  ? 'bg-blue-600 text-white border-transparent shadow-sm'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-blue-400'
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              {connectMode ? '인과 연결 모드 종료' : '인과 화살표 연결'}
+            </button>
+
+            {connectMode ? (
+              <span className="text-blue-600 dark:text-blue-400 font-medium flex items-center gap-1.5">
+                {connectFromId
+                  ? `결과 사건을 클릭하세요 (선택된 원인: ${
+                      project.events.find((e) => e.id === connectFromId)?.title || ''
+                    })`
+                  : '먼저 원인 사건 카드를 클릭한 뒤, 결과 사건 카드를 클릭하세요.'}
+                {connectFromId && (
+                  <button
+                    onClick={() => setConnectFromId(null)}
+                    className="p-0.5 rounded hover:bg-blue-100 dark:hover:bg-blue-900/50"
+                    title="선택 취소"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </span>
+            ) : (
+              <span>
+                빈 트랙 공간을 <strong>더블 클릭</strong>하면 새 사건을 바로 추가할 수 있습니다.
+              </span>
+            )}
+          </div>
           <span className="tabular-nums hidden sm:inline">
             표시 중인 사건 {filteredEvents.length} / {project.events.length}개
           </span>
@@ -926,10 +1227,13 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                             <EventCard
                               event={event}
                               track={track}
-                              isSelected={selectedEventId === event.id}
+                              isSelected={
+                                selectedEventId === event.id || connectFromId === event.id
+                              }
                               isHighlighted={highlightedEventId === event.id}
                               zoomLevel={zoomLevel}
-                              onSelect={() => selectEvent(event.id)}
+                              disableEditDrawer={connectMode}
+                              onSelect={() => handleCardSelect(event.id)}
                             />
                           </div>
                         )
@@ -997,17 +1301,28 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                             event={event}
                             track={primaryTrack}
                             tracks={tracks}
-                            isSelected={selectedEventId === event.id}
+                            isSelected={
+                              selectedEventId === event.id || connectFromId === event.id
+                            }
                             isHighlighted={highlightedEventId === event.id}
                             zoomLevel={zoomLevel}
                             fillHeight={true}
-                            onSelect={() => selectEvent(event.id)}
+                            disableEditDrawer={connectMode}
+                            onSelect={() => handleCardSelect(event.id)}
                           />
                         </div>
                       );
                     }
                   )}
                 </div>
+              )}
+
+              {/* Causal Relation Arrows SVG Overlay (Horizontal) */}
+              {renderRelationsSvg(
+                'horizontal',
+                horizontalEventBounds,
+                timelineTrackWidth,
+                totalHorizontalHeight
               )}
 
               {visibleTracks.length === 0 && (
@@ -1241,11 +1556,14 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                             <EventCard
                               event={event}
                               track={track}
-                              isSelected={selectedEventId === event.id}
+                              isSelected={
+                                selectedEventId === event.id || connectFromId === event.id
+                              }
                               isHighlighted={highlightedEventId === event.id}
                               zoomLevel={zoomLevel}
                               fillHeight={isStretchedDuration}
-                              onSelect={() => selectEvent(event.id)}
+                              disableEditDrawer={connectMode}
+                              onSelect={() => handleCardSelect(event.id)}
                             />
                           </div>
                         )
@@ -1309,17 +1627,28 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                               event={event}
                               track={primaryTrack}
                               tracks={tracks}
-                              isSelected={selectedEventId === event.id}
+                              isSelected={
+                                selectedEventId === event.id || connectFromId === event.id
+                              }
                               isHighlighted={highlightedEventId === event.id}
                               zoomLevel={zoomLevel}
                               fillHeight={isStretchedDuration}
-                              onSelect={() => selectEvent(event.id)}
+                              disableEditDrawer={connectMode}
+                              onSelect={() => handleCardSelect(event.id)}
                             />
                           </div>
                         );
                       }
                     )}
                   </div>
+                )}
+
+                {/* Causal Relation Arrows SVG Overlay (Vertical) */}
+                {renderRelationsSvg(
+                  'vertical',
+                  verticalEventBounds,
+                  Math.max(480, totalVerticalWidth - VERTICAL_RULER_WIDTH),
+                  verticalTimelineHeight
                 )}
 
                 {visibleTracks.length === 0 && (

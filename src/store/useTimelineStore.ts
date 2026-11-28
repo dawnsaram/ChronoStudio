@@ -4,6 +4,7 @@ import {
   CountryTrack,
   DraftEventDefaults,
   EventLocation,
+  EventRelation,
   getEventTrackIds,
   HistoryEvent,
   Project,
@@ -35,6 +36,7 @@ interface TimelineStoreState {
   mapExpanded: boolean;
   viewOrientation: ViewOrientation;
   zoomLevel: number; // 0.5 (century compact) ~ 2.5 (detailed year)
+  showRelations: boolean;
 
   // Filters
   selectedTags: string[];
@@ -80,6 +82,11 @@ interface TimelineStoreState {
   updateEvent: (eventId: string, patch: Partial<Omit<HistoryEvent, 'id'>>) => void;
   deleteEvent: (eventId: string) => void;
   toggleEventReview: (eventId: string) => void;
+
+  // Relation (causality arrow) actions
+  addRelation: (fromEventId: string, toEventId: string, label?: string) => void;
+  deleteRelation: (relationId: string) => void;
+  toggleShowRelations: () => void;
 
   // UI actions
   setMode: (mode: WorkspaceMode) => void;
@@ -158,6 +165,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
       mapExpanded: false,
       viewOrientation: 'horizontal',
       zoomLevel: 1.2,
+      showRelations: true,
 
       selectedTags: [],
       searchQuery: '',
@@ -301,7 +309,11 @@ export const useTimelineStore = create<TimelineStoreState>()(
               });
               return acc;
             }, []);
-            return { ...p, tracks, events };
+            const survivingEventIds = new Set(events.map((e) => e.id));
+            const relations = (p.relations || []).filter(
+              (r) => survivingEventIds.has(r.fromEventId) && survivingEventIds.has(r.toEventId)
+            );
+            return { ...p, tracks, events, relations };
           }),
         }));
       },
@@ -384,12 +396,49 @@ export const useTimelineStore = create<TimelineStoreState>()(
           projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
             ...p,
             events: p.events.filter((e) => e.id !== eventId),
+            relations: (p.relations || []).filter(
+              (r) => r.fromEventId !== eventId && r.toEventId !== eventId
+            ),
           })),
           selectedEventId: state.selectedEventId === eventId ? null : state.selectedEventId,
           drawerOpen: state.editingEventId === eventId ? false : state.drawerOpen,
           editingEventId: state.editingEventId === eventId ? null : state.editingEventId,
         }));
       },
+
+      addRelation: (fromEventId, toEventId, label) => {
+        if (!fromEventId || !toEventId || fromEventId === toEventId) return;
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => {
+            const existing = p.relations || [];
+            if (
+              existing.some(
+                (r) => r.fromEventId === fromEventId && r.toEventId === toEventId
+              )
+            ) {
+              return p;
+            }
+            const newRel: EventRelation = {
+              id: `rel-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              fromEventId,
+              toEventId,
+              label: label?.trim() || undefined,
+            };
+            return { ...p, relations: [...existing, newRel] };
+          }),
+        }));
+      },
+
+      deleteRelation: (relationId) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            relations: (p.relations || []).filter((r) => r.id !== relationId),
+          })),
+        }));
+      },
+
+      toggleShowRelations: () => set((state) => ({ showRelations: !state.showRelations })),
 
       toggleEventReview: (eventId) => {
         set((state) => ({
@@ -525,6 +574,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
         darkMode: state.darkMode,
         viewOrientation: state.viewOrientation,
         zoomLevel: state.zoomLevel,
+        showRelations: state.showRelations,
         timeSyncMapFilter: state.timeSyncMapFilter,
         savedLocations: state.savedLocations,
       }),

@@ -13,6 +13,7 @@ interface EventCardProps {
   zoomLevel: number;
   compact?: boolean;
   fillHeight?: boolean;
+  disableEditDrawer?: boolean;
   onSelect: () => void;
 }
 
@@ -25,6 +26,7 @@ export const EventCard: React.FC<EventCardProps> = ({
   zoomLevel,
   compact = false,
   fillHeight = false,
+  disableEditDrawer = false,
   onSelect,
 }) => {
   const {
@@ -48,7 +50,7 @@ export const EventCard: React.FC<EventCardProps> = ({
     onSelect();
     if (isStudyMode && (studyOptions.hideYear || studyOptions.hideTitle)) {
       toggleRevealEvent(event.id);
-    } else if (mode === 'edit') {
+    } else if (mode === 'edit' && !disableEditDrawer) {
       openEditEventDrawer(event.id);
     }
   };

@@ -5,6 +5,7 @@ import {
   Columns3,
   Eye,
   EyeOff,
+  GitBranch,
   GripVertical,
   Palette,
   Pencil,
@@ -97,6 +98,8 @@ export const Sidebar: React.FC = () => {
     setViewOrientation,
     zoomLevel,
     setZoomLevel,
+    showRelations,
+    toggleShowRelations,
     selectedTags,
     toggleTagFilter,
     clearFilters,
@@ -563,6 +566,24 @@ export const Sidebar: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Causal Arrows Visibility Toggle */}
+            <button
+              onClick={toggleShowRelations}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                showRelations
+                  ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <GitBranch className="w-3.5 h-3.5" />
+                인과 관계 화살표 표시
+              </span>
+              <span className="text-[11px] font-bold tabular-nums">
+                {showRelations ? 'ON' : 'OFF'} ({(project.relations || []).length})
+              </span>
+            </button>
           </div>
         </div>
       </aside>

@@ -336,6 +336,26 @@ export function createEastAsiaModernTemplate(): Project {
         needsReview: false,
       },
     ],
+    relations: [
+      {
+        id: 'rel-imjin-edo',
+        fromEventId: 'ev-kr-1592',
+        toEventId: 'ev-jp-1600',
+        label: '전후 정권 교체',
+      },
+      {
+        id: 'rel-perry-meiji',
+        fromEventId: 'ev-jp-1853',
+        toEventId: 'ev-jp-1868',
+        label: '개항 충격',
+      },
+      {
+        id: 'rel-french-vienna',
+        fromEventId: 'ev-eu-1789',
+        toEventId: 'ev-eu-1815',
+        label: '보수 반동',
+      },
+    ],
   };
 }
 
