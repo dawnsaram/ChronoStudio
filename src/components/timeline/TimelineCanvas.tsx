@@ -1250,36 +1250,6 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                         />
                       ))}
 
-                      {/* Compressed Wavy Gap Band across Horizontal Track Lane */}
-                      {horizontalScale.gaps.map((gap) => (
-                        <div
-                          key={`h-lane-gap-${gap.startYear}`}
-                          style={{ left: gap.startPos, width: gap.endPos - gap.startPos }}
-                          className="absolute top-0 bottom-0 z-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-x border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
-                        >
-                          <svg
-                            width="20"
-                            height="100%"
-                            preserveAspectRatio="none"
-                            viewBox="0 0 20 120"
-                            className="text-[#38bdf8]/50 h-full"
-                          >
-                            <path
-                              d="M 6 0 Q 1 15, 6 30 T 6 60 T 6 90 T 6 120"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                            />
-                            <path
-                              d="M 14 0 Q 9 15, 14 30 T 14 60 T 14 90 T 14 120"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                            />
-                          </svg>
-                        </div>
-                      ))}
-
                       {/* Event Cards */}
                       {layout.placed.map(
                         ({ event, x, row, cardWidth: w, isStretchedDuration }) => (
@@ -1642,36 +1612,6 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                           style={{ top: yearToY(year) }}
                           className="absolute left-0 right-0 h-px bg-slate-300/40 dark:bg-slate-700/30 pointer-events-none z-0"
                         />
-                      ))}
-
-                      {/* Compressed Wavy Gap Band across Vertical Track Column */}
-                      {verticalScale.gaps.map((gap) => (
-                        <div
-                          key={`v-lane-gap-${gap.startYear}`}
-                          style={{ top: gap.startPos, height: gap.endPos - gap.startPos }}
-                          className="absolute left-0 right-0 z-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-y border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
-                        >
-                          <svg
-                            width="100%"
-                            height="20"
-                            preserveAspectRatio="none"
-                            viewBox="0 0 120 20"
-                            className="text-[#38bdf8]/50 w-full"
-                          >
-                            <path
-                              d="M 0 6 Q 15 1, 30 6 T 60 6 T 90 6 T 120 6"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                            />
-                            <path
-                              d="M 0 14 Q 15 9, 30 14 T 60 14 T 90 14 T 120 14"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.6"
-                            />
-                          </svg>
-                        </div>
                       ))}
 
                       {/* Event Cards */}
