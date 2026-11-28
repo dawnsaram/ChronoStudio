@@ -1,5 +1,5 @@
-import React from 'react';
-import { ExternalLink, MapPin, Star } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, ExternalLink, MapPin, Star } from 'lucide-react';
 import { CountryTrack, HistoryEvent } from '../../types/timeline';
 import { useTimelineStore } from '../../store/useTimelineStore';
 import { formatEventDate } from '../../utils/yearFormat';
@@ -45,6 +45,17 @@ export const EventCard: React.FC<EventCardProps> = ({
   const maskYear = isStudyMode && studyOptions.hideYear && !isRevealed;
   const maskTitle = isStudyMode && studyOptions.hideTitle && !isRevealed;
   const maskSummary = isStudyMode && studyOptions.hideSummary && !isRevealed;
+  const [manualSummaryOpen, setManualSummaryOpen] = useState<boolean | null>(null);
+  const isSummaryVisible = manualSummaryOpen !== null ? manualSummaryOpen : !isCompactZoom;
+
+  const handleTitleClick = (e: React.MouseEvent) => {
+    if (disableEditDrawer) return;
+    if (maskTitle) return; // 가려진 사건명은 카드 클릭 로직으로 먼저 공개
+    if (!event.summary) return;
+    e.stopPropagation();
+    onSelect();
+    setManualSummaryOpen((prev) => !(prev !== null ? prev : !isCompactZoom));
+  };
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -155,36 +166,52 @@ export const EventCard: React.FC<EventCardProps> = ({
         </div>
       </div>
 
-      {/* Title */}
+      {/* Title (Click to toggle summary content) */}
       <h4
-        className={`mt-0.5 shrink-0 font-semibold text-slate-900 dark:text-slate-100 leading-snug transition-all ${
-          isCompactZoom ? 'text-xs line-clamp-1' : 'text-sm line-clamp-2'
+        onClick={handleTitleClick}
+        title={event.summary && !maskTitle ? '클릭하여 내용 펼치기/접기' : undefined}
+        className={`mt-0.5 shrink-0 font-semibold text-slate-900 dark:text-slate-100 leading-snug transition-all flex items-start justify-between gap-1 ${
+          isCompactZoom ? 'text-xs' : 'text-sm'
+        } ${
+          event.summary && !maskTitle && !disableEditDrawer
+            ? 'hover:text-sky-600 dark:hover:text-[#38bdf8]'
+            : ''
         } ${maskTitle ? 'blur-sm bg-slate-200 dark:bg-slate-700 rounded px-1 select-none' : ''}`}
       >
-        {event.title}
+        <span className={isCompactZoom ? 'line-clamp-1' : 'line-clamp-2'}>{event.title}</span>
+        {event.summary && !maskTitle && !disableEditDrawer && (
+          <span className="shrink-0 mt-0.5 text-slate-400 group-hover:text-sky-500 transition-colors">
+            {isSummaryVisible ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </span>
+        )}
       </h4>
+
+      {/* Summary Content (Toggled by clicking the title) */}
+      {event.summary && isSummaryVisible && (
+        <p
+          className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words transition-all ${
+            fillHeight
+              ? 'flex-1 min-h-0 overflow-hidden'
+              : isDetailedZoom
+                ? 'line-clamp-4'
+                : 'line-clamp-3'
+          } ${
+            maskSummary
+              ? 'blur-sm bg-slate-100 dark:bg-slate-700/80 rounded px-1.5 py-0.5 select-none'
+              : ''
+          }`}
+        >
+          {event.summary}
+        </p>
+      )}
 
       {/* Detailed Semantic Zoom Content */}
       {!isCompactZoom && (
         <>
-          {event.summary && (
-            <p
-              className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words transition-all ${
-                fillHeight
-                  ? 'flex-1 min-h-0 overflow-hidden'
-                  : isDetailedZoom
-                    ? 'line-clamp-4'
-                    : 'line-clamp-3'
-              } ${
-                maskSummary
-                  ? 'blur-sm bg-slate-100 dark:bg-slate-700/80 rounded px-1.5 py-0.5 select-none'
-                  : ''
-              }`}
-            >
-              {event.summary}
-            </p>
-          )}
-
           {isDetailedZoom && event.imageUrl && (
             <img
               src={event.imageUrl}
