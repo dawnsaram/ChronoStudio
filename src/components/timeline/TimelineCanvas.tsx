@@ -505,7 +505,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         e.code === 'Space' &&
-        (studyOptions.hideYear || studyOptions.hideTitle) &&
+        (studyOptions.hideYear || studyOptions.hideTitle || studyOptions.hideSummary) &&
         document.activeElement?.tagName !== 'INPUT' &&
         document.activeElement?.tagName !== 'TEXTAREA'
       ) {
@@ -519,7 +519,14 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mode, studyOptions.hideYear, studyOptions.hideTitle, selectedEventId, revealAllEvents]);
+  }, [
+    mode,
+    studyOptions.hideYear,
+    studyOptions.hideTitle,
+    studyOptions.hideSummary,
+    selectedEventId,
+    revealAllEvents,
+  ]);
 
   // Ctrl/Cmd + Wheel semantic zoom
   const handleWheel = (e: React.WheelEvent) => {
@@ -947,6 +954,17 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
               사건명 가리기
             </button>
             <button
+              onClick={() => setStudyOption('hideSummary', !studyOptions.hideSummary)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                studyOptions.hideSummary
+                  ? 'bg-gradient-to-r from-[#38bdf8] to-[#34d399] text-slate-950 font-semibold border-transparent'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              {studyOptions.hideSummary ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              내용 가리기
+            </button>
+            <button
               onClick={() => setStudyOption('reviewOnly', !studyOptions.reviewOnly)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                 studyOptions.reviewOnly
@@ -959,7 +977,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             </button>
           </div>
 
-          {(studyOptions.hideYear || studyOptions.hideTitle) && (
+          {(studyOptions.hideYear || studyOptions.hideTitle || studyOptions.hideSummary) && (
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span className="hidden sm:inline">카드 클릭 또는 Space바로 정답 확인</span>
               <button

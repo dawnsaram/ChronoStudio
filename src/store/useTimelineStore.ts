@@ -179,6 +179,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
       studyOptions: {
         hideYear: false,
         hideTitle: false,
+        hideSummary: false,
         reviewOnly: false,
       },
       revealedEventIds: [],
@@ -516,7 +517,10 @@ export const useTimelineStore = create<TimelineStoreState>()(
       setStudyOption: (key, value) =>
         set((state) => ({
           studyOptions: { ...state.studyOptions, [key]: value },
-          revealedEventIds: key === 'hideYear' || key === 'hideTitle' ? [] : state.revealedEventIds,
+          revealedEventIds:
+            key === 'hideYear' || key === 'hideTitle' || key === 'hideSummary'
+              ? []
+              : state.revealedEventIds,
         })),
 
       toggleRevealEvent: (eventId) =>

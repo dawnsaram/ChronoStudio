@@ -44,11 +44,15 @@ export const EventCard: React.FC<EventCardProps> = ({
   const isRevealed = revealedEventIds.includes(event.id);
   const maskYear = isStudyMode && studyOptions.hideYear && !isRevealed;
   const maskTitle = isStudyMode && studyOptions.hideTitle && !isRevealed;
+  const maskSummary = isStudyMode && studyOptions.hideSummary && !isRevealed;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onSelect();
-    if (isStudyMode && (studyOptions.hideYear || studyOptions.hideTitle)) {
+    if (
+      isStudyMode &&
+      (studyOptions.hideYear || studyOptions.hideTitle || studyOptions.hideSummary)
+    ) {
       toggleRevealEvent(event.id);
     } else if (mode === 'edit' && !disableEditDrawer) {
       openEditEventDrawer(event.id);
@@ -165,12 +169,16 @@ export const EventCard: React.FC<EventCardProps> = ({
         <>
           {event.summary && (
             <p
-              className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words ${
+              className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words transition-all ${
                 fillHeight
                   ? 'flex-1 min-h-0 overflow-hidden'
                   : isDetailedZoom
                     ? 'line-clamp-4'
                     : 'line-clamp-3'
+              } ${
+                maskSummary
+                  ? 'blur-sm bg-slate-100 dark:bg-slate-700/80 rounded px-1.5 py-0.5 select-none'
+                  : ''
               }`}
             >
               {event.summary}

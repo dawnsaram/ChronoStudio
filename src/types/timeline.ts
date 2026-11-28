@@ -66,6 +66,7 @@ export type ViewOrientation = 'horizontal' | 'vertical';
 export interface StudyOptions {
   hideYear: boolean;
   hideTitle: boolean;
+  hideSummary: boolean;
   reviewOnly: boolean;
 }
 
