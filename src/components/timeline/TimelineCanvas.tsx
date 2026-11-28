@@ -1239,14 +1239,14 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                       style={{
                         backgroundColor: darkMode ? track.color.darkPastel : track.color.pastel,
                       }}
-                      className="relative z-0 flex-1 transition-colors"
+                      className="relative flex-1 transition-colors"
                     >
                       {/* Subtle background vertical tick lines */}
                       {ticks.map((year) => (
                         <div
                           key={year}
                           style={{ left: yearToX(year) }}
-                          className="absolute top-0 bottom-0 w-px bg-slate-300/40 dark:bg-slate-700/30 pointer-events-none"
+                          className="absolute top-0 bottom-0 w-px bg-slate-300/40 dark:bg-slate-700/30 pointer-events-none z-0"
                         />
                       ))}
 
@@ -1255,7 +1255,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                         <div
                           key={`h-lane-gap-${gap.startYear}`}
                           style={{ left: gap.startPos, width: gap.endPos - gap.startPos }}
-                          className="absolute top-0 bottom-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-x border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
+                          className="absolute top-0 bottom-0 z-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-x border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
                         >
                           <svg
                             width="20"
@@ -1290,7 +1290,9 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                               top: 16 + row * rowHeight,
                               width: w,
                             }}
-                            className="absolute"
+                            className={`absolute ${
+                              selectedEventId === event.id ? 'z-[26]' : 'z-10 hover:z-[25]'
+                            }`}
                           >
                             {isStretchedDuration ? (
                               /* Span bar with start & end pins matching exact startYear–endYear */
@@ -1346,7 +1348,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
               {horizontalMultiEvents.length > 0 && (
                 <div
                   style={{ left: STICKY_HEADER_WIDTH }}
-                  className="pointer-events-none absolute top-0 bottom-0 right-0 z-10"
+                  className="pointer-events-none absolute top-0 bottom-0 right-0 z-[15]"
                 >
                   {horizontalMultiEvents.map(
                     ({ event, tracks, x, top, width, height, isStretchedDuration }) => {
@@ -1363,7 +1365,9 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                             width,
                             height,
                           }}
-                          className="absolute pointer-events-auto"
+                          className={`absolute pointer-events-auto ${
+                            selectedEventId === event.id ? 'z-[26]' : 'z-[15] hover:z-[25]'
+                          }`}
                         >
                           {isStretchedDuration ? (
                             <div className="absolute -top-2 left-0 right-0 flex items-center pointer-events-none z-20">
@@ -1636,7 +1640,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                         <div
                           key={year}
                           style={{ top: yearToY(year) }}
-                          className="absolute left-0 right-0 h-px bg-slate-300/40 dark:bg-slate-700/30 pointer-events-none"
+                          className="absolute left-0 right-0 h-px bg-slate-300/40 dark:bg-slate-700/30 pointer-events-none z-0"
                         />
                       ))}
 
@@ -1645,7 +1649,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                         <div
                           key={`v-lane-gap-${gap.startYear}`}
                           style={{ top: gap.startPos, height: gap.endPos - gap.startPos }}
-                          className="absolute left-0 right-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-y border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
+                          className="absolute left-0 right-0 z-0 pointer-events-none bg-slate-100/70 dark:bg-slate-900/60 border-y border-dashed border-[#38bdf8]/45 flex items-center justify-center overflow-hidden"
                         >
                           <svg
                             width="100%"
@@ -1681,7 +1685,9 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                               width: verticalColCardWidth,
                               height: isStretchedDuration ? h : undefined,
                             }}
-                            className="absolute"
+                            className={`absolute ${
+                              selectedEventId === event.id ? 'z-[26]' : 'z-10 hover:z-[25]'
+                            }`}
                           >
                             {isStretchedDuration ? (
                               <div className="absolute -left-2.5 top-0 bottom-0 flex flex-col items-center pointer-events-none z-20">
@@ -1733,7 +1739,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
 
                 {/* Multi-Track Spanning Event Cards Overlay (Vertical) */}
                 {verticalMultiEvents.length > 0 && (
-                  <div className="pointer-events-none absolute inset-0 z-10">
+                  <div className="pointer-events-none absolute inset-0 z-[15]">
                     {verticalMultiEvents.map(
                       ({ event, tracks, y, left, width, height, isStretchedDuration }) => {
                         const primaryTrack = tracks[0];
@@ -1749,7 +1755,9 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                               width,
                               height,
                             }}
-                            className="absolute pointer-events-auto"
+                            className={`absolute pointer-events-auto ${
+                              selectedEventId === event.id ? 'z-[26]' : 'z-[15] hover:z-[25]'
+                            }`}
                           >
                             {isStretchedDuration ? (
                               <div className="absolute -left-2.5 top-0 bottom-0 flex flex-col items-center pointer-events-none z-20">
