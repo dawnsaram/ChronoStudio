@@ -3,7 +3,6 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  Clock,
   Download,
   FileImage,
   FileJson,
@@ -144,9 +143,11 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
         )}
 
         <div className="flex items-center gap-2 select-none shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#38bdf8] to-[#34d399] flex items-center justify-center text-slate-950 shadow-sm">
-            <Clock className="w-4 h-4" />
-          </div>
+          <img
+            src="/chrono.svg"
+            alt="Chrono Studio"
+            className="w-8 h-8 rounded-lg object-contain shrink-0"
+          />
           <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white hidden sm:inline">
             Chrono Studio
           </span>
