@@ -144,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
 
         <div className="flex items-center gap-2 select-none shrink-0">
           <img
-            src="/chrono.svg"
+            src={darkMode ? '/chrono_dark.svg' : '/chrono.svg'}
             alt="Chrono Studio"
             className="w-8 h-8 rounded-lg object-contain shrink-0"
           />
