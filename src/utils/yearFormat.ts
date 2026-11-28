@@ -32,7 +32,7 @@ export function formatEventDate(event: {
     if (event.periodLabel?.trim()) {
       return event.periodLabel.trim();
     }
-    return `약 ${formatYearRange(event.startYear, event.endYear)}`;
+    return `${formatYearRange(event.startYear, event.endYear)}경`;
   }
   return formatYearRange(event.startYear, event.endYear);
 }

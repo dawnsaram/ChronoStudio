@@ -66,6 +66,8 @@ export const EventDrawer: React.FC = () => {
   const [referenceUrl, setReferenceUrl] = useState('');
   const [location, setLocation] = useState<EventLocation | undefined>(undefined);
   const [locName, setLocName] = useState('');
+  const [latInput, setLatInput] = useState('');
+  const [lngInput, setLngInput] = useState('');
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -82,6 +84,8 @@ export const EventDrawer: React.FC = () => {
       setReferenceUrl(existingEvent.referenceUrl || '');
       setLocation(existingEvent.location);
       setLocName(existingEvent.location?.name || '');
+      setLatInput(existingEvent.location ? String(existingEvent.location.lat) : '');
+      setLngInput(existingEvent.location ? String(existingEvent.location.lng) : '');
     } else {
       const initialTrackId = draftDefaults?.trackId || project.tracks[0]?.id || '';
       setSelectedTrackIds(initialTrackId ? [initialTrackId] : []);
@@ -96,9 +100,36 @@ export const EventDrawer: React.FC = () => {
       setReferenceUrl('');
       setLocation(undefined);
       setLocName('');
+      setLatInput('');
+      setLngInput('');
     }
     setCustomTag('');
   }, [drawerOpen, existingEvent, draftDefaults, project.tracks]);
+
+  const applyCoordinateInputs = (nextLatStr: string, nextLngStr: string) => {
+    setLatInput(nextLatStr);
+    setLngInput(nextLngStr);
+    const parsedLat = parseFloat(nextLatStr);
+    const parsedLng = parseFloat(nextLngStr);
+    if (
+      nextLatStr.trim() !== '' &&
+      nextLngStr.trim() !== '' &&
+      !Number.isNaN(parsedLat) &&
+      !Number.isNaN(parsedLng) &&
+      parsedLat >= -90 &&
+      parsedLat <= 90 &&
+      parsedLng >= -180 &&
+      parsedLng <= 180
+    ) {
+      setLocation({
+        name: locName.trim() || '지도 선택 위치',
+        lat: Number(parsedLat.toFixed(4)),
+        lng: Number(parsedLng.toFixed(4)),
+      });
+    } else if (nextLatStr.trim() === '' && nextLngStr.trim() === '') {
+      setLocation(undefined);
+    }
+  };
 
   if (!drawerOpen) return null;
 
@@ -263,7 +294,7 @@ export const EventDrawer: React.FC = () => {
             {isApproximate && (
               <div className="space-y-1.5 pt-1">
                 <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  시기 표시 텍스트 (비워두면 &ldquo;약 연도&rdquo;로 자동 표시)
+                  시기 표시 텍스트 (비워두면 &ldquo;○○○○년경&rdquo;으로 자동 표시)
                 </label>
                 <input
                   type="text"
@@ -381,6 +412,8 @@ export const EventDrawer: React.FC = () => {
                   onClick={() => {
                     setLocation(undefined);
                     setLocName('');
+                    setLatInput('');
+                    setLngInput('');
                   }}
                   className="text-xs text-rose-500 hover:underline"
                 >
@@ -416,6 +449,8 @@ export const EventDrawer: React.FC = () => {
                           onClick={() => {
                             setLocation(saved);
                             setLocName(saved.name);
+                            setLatInput(String(saved.lat));
+                            setLngInput(String(saved.lng));
                           }}
                           title={`위도 ${saved.lat}, 경도 ${saved.lng}`}
                           className="px-2 py-1 font-medium hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1"
@@ -470,6 +505,52 @@ export const EventDrawer: React.FC = () => {
               )}
             </div>
 
+            {/* Direct Latitude / Longitude Inputs */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                  위도 (Latitude)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={latInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val.includes(',')) {
+                      const [latPart, lngPart] = val.split(',').map((s) => s.trim());
+                      applyCoordinateInputs(latPart || '', lngPart || '');
+                    } else {
+                      applyCoordinateInputs(val, lngInput);
+                    }
+                  }}
+                  placeholder="예: 37.5665"
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+                  경도 (Longitude)
+                </label>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={lngInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val.includes(',')) {
+                      const [latPart, lngPart] = val.split(',').map((s) => s.trim());
+                      applyCoordinateInputs(latPart || '', lngPart || '');
+                    } else {
+                      applyCoordinateInputs(latInput, val);
+                    }
+                  }}
+                  placeholder="예: 126.9780"
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+            </div>
+
             {/* Mini Leaflet Map */}
             <div className="h-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 relative">
               <MapContainer
@@ -480,13 +561,15 @@ export const EventDrawer: React.FC = () => {
                 <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <MiniMapPanController location={location} />
                 <LocationClickHandler
-                  onPick={(lat, lng) =>
+                  onPick={(lat, lng) => {
+                    setLatInput(String(lat));
+                    setLngInput(String(lng));
                     setLocation({
                       name: locName.trim() || '지도 선택 위치',
                       lat,
                       lng,
-                    })
-                  }
+                    });
+                  }}
                 />
                 {location && <Marker position={[location.lat, location.lng]} icon={pickerPin} />}
               </MapContainer>
@@ -494,7 +577,7 @@ export const EventDrawer: React.FC = () => {
             <p className="text-[11px] text-slate-400 tabular-nums">
               {location
                 ? `선택 좌표: 위도 ${location.lat}, 경도 ${location.lng} (사건 저장 시 위치도 자동 저장됩니다)`
-                : '미니 지도를 클릭해 좌표를 지정하세요. 저장한 위치는 다른 사건에서도 재사용할 수 있습니다.'}
+                : '위도·경도를 직접 입력(또는 "위도, 경도" 붙여넣기)하거나 미니 지도를 클릭해 핀을 지정하세요.'}
             </p>
           </div>
 
