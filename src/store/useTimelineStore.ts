@@ -59,8 +59,9 @@ interface TimelineStoreState {
   editingEventId: string | null;
   draftDefaults: DraftEventDefaults | null;
 
-  // User-saved reusable locations
+  // User-saved reusable locations & custom tags
   savedLocations: EventLocation[];
+  savedCustomTags: string[];
 
   // Project actions
   setActiveProject: (projectId: string) => void;
@@ -126,9 +127,11 @@ interface TimelineStoreState {
   openEditEventDrawer: (eventId: string) => void;
   closeDrawer: () => void;
 
-  // Saved location actions
+  // Saved location & custom tag actions
   saveLocation: (location: EventLocation) => void;
   deleteSavedLocation: (name: string) => void;
+  saveCustomTag: (tag: string) => void;
+  deleteSavedCustomTag: (tag: string) => void;
 }
 
 const initialTemplate = createEastAsiaModernTemplate();
@@ -196,6 +199,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
       draftDefaults: null,
 
       savedLocations: [],
+      savedCustomTags: [],
 
       setActiveProject: (projectId) =>
         set({
@@ -589,6 +593,21 @@ export const useTimelineStore = create<TimelineStoreState>()(
         set((state) => ({
           savedLocations: state.savedLocations.filter((item) => item.name !== name),
         })),
+
+      saveCustomTag: (tag) => {
+        const cleaned = tag.trim().replace(/^#/, '');
+        if (!cleaned) return;
+        set((state) => ({
+          savedCustomTags: state.savedCustomTags.includes(cleaned)
+            ? state.savedCustomTags
+            : [...state.savedCustomTags, cleaned],
+        }));
+      },
+
+      deleteSavedCustomTag: (tag) =>
+        set((state) => ({
+          savedCustomTags: state.savedCustomTags.filter((t) => t !== tag),
+        })),
     }),
     {
       name: 'chrono-studio-storage-v1',
@@ -602,6 +621,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
         compressEmptyGaps: state.compressEmptyGaps,
         timeSyncMapFilter: state.timeSyncMapFilter,
         savedLocations: state.savedLocations,
+        savedCustomTags: state.savedCustomTags,
       }),
     }
   )

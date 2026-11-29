@@ -225,7 +225,7 @@ export const EventCard: React.FC<EventCardProps> = ({
             }`}
           >
             <div className="flex items-center gap-1 flex-wrap">
-              {event.tags.slice(0, isDetailedZoom ? 4 : 2).map((tag) => (
+              {event.tags.map((tag) => (
                 <span
                   key={tag}
                   className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-300"

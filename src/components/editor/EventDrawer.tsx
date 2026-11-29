@@ -50,6 +50,9 @@ export const EventDrawer: React.FC = () => {
     savedLocations,
     saveLocation,
     deleteSavedLocation,
+    savedCustomTags,
+    saveCustomTag,
+    deleteSavedCustomTag,
   } = useTimelineStore();
 
   const existingEvent = editingEventId
@@ -157,8 +160,13 @@ export const EventDrawer: React.FC = () => {
 
   const handleAddCustomTag = () => {
     const cleaned = customTag.trim().replace(/^#/, '');
-    if (cleaned && !tags.includes(cleaned)) {
-      setTags((prev) => [...prev, cleaned]);
+    if (cleaned) {
+      if (!tags.includes(cleaned)) {
+        setTags((prev) => [...prev, cleaned]);
+      }
+      if (!DEFAULT_TAG_SUGGESTIONS.includes(cleaned)) {
+        saveCustomTag(cleaned);
+      }
     }
     setCustomTag('');
   };
@@ -410,21 +418,49 @@ export const EventDrawer: React.FC = () => {
               태그
             </label>
             <div className="flex flex-wrap gap-1.5 mb-2">
-              {Array.from(new Set([...DEFAULT_TAG_SUGGESTIONS, ...tags])).map((tag) => {
+              {Array.from(
+                new Set([
+                  ...DEFAULT_TAG_SUGGESTIONS,
+                  ...savedCustomTags,
+                  ...project.events.flatMap((e) => e.tags),
+                  ...tags,
+                ])
+              ).map((tag) => {
                 const active = tags.includes(tag);
+                const isCustomSaved =
+                  savedCustomTags.includes(tag) && !DEFAULT_TAG_SUGGESTIONS.includes(tag);
                 return (
-                  <button
-                    type="button"
+                  <div
                     key={tag}
-                    onClick={() => handleToggleTag(tag)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center rounded-full text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-[#38bdf8] text-slate-950'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
-                    #{tag}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTag(tag)}
+                      className={`py-1 ${isCustomSaved ? 'pl-2.5 pr-1' : 'px-2.5'}`}
+                    >
+                      #{tag}
+                    </button>
+                    {isCustomSaved && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteSavedCustomTag(tag);
+                          setTags((prev) => prev.filter((t) => t !== tag));
+                        }}
+                        title="저장된 커스텀 태그 삭제"
+                        className={`pr-1.5 pl-0.5 py-1 opacity-60 hover:opacity-100 ${
+                          active ? 'text-slate-950' : 'text-slate-400 hover:text-rose-500'
+                        }`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
                 );
               })}
             </div>
