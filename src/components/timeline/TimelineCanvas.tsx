@@ -16,6 +16,21 @@ const VERTICAL_RULER_WIDTH = 82;
 const VERTICAL_TOP_HEADER_HEIGHT = 56;
 const LANE_PADDING_Y = 44;
 
+function darkenHex(hex: string, factor = 0.72): string {
+  const cleaned = hex.replace('#', '');
+  const full =
+    cleaned.length === 3
+      ? cleaned
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : cleaned.padEnd(6, '0').slice(0, 6);
+  const r = Math.round((parseInt(full.slice(0, 2), 16) || 51) * factor);
+  const g = Math.round((parseInt(full.slice(2, 4), 16) || 65) * factor);
+  const b = Math.round((parseInt(full.slice(4, 6), 16) || 85) * factor);
+  return `#${[r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
+}
+
 interface PlacedEvent {
   event: HistoryEvent;
   x: number;
@@ -881,12 +896,19 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
   ) => {
     if (!showRelations || activeRelations.length === 0) return null;
 
+    const trackAccentById = new Map(project.tracks.map((t) => [t.id, t.color.accent]));
+    const eventTrackAccentMap = new Map(
+      project.events.map((e) => [e.id, trackAccentById.get(e.trackId) || '#334155'])
+    );
+
     const visibleRels = activeRelations
       .map((rel) => {
         const from = measuredCardBounds[rel.fromEventId] ?? boundsMap.get(rel.fromEventId);
         const to = measuredCardBounds[rel.toEventId] ?? boundsMap.get(rel.toEventId);
         if (!from || !to) return null;
-        return { rel, from, to };
+        const baseAccent = eventTrackAccentMap.get(rel.fromEventId) || '#334155';
+        const arrowColor = darkMode ? darkenHex(baseAccent, 0.92) : darkenHex(baseAccent, 0.72);
+        return { rel, from, to, arrowColor };
       })
       .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
@@ -904,40 +926,37 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
         className="pointer-events-none absolute z-20 overflow-visible"
       >
         <defs>
-          <marker
-            id={`chrono-arrow-default-${orientation}`}
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="6.5"
-            markerHeight="6.5"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={darkMode ? '#94a3b8' : '#334155'} />
-          </marker>
-          <marker
-            id={`chrono-arrow-active-${orientation}`}
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8" />
-          </marker>
+          {visibleRels.map(({ rel, arrowColor }) => {
+            const isDraggingThis = draggingHandle?.relationId === rel.id;
+            const isActive =
+              isDraggingThis ||
+              selectedEventId === rel.fromEventId ||
+              selectedEventId === rel.toEventId;
+            return (
+              <marker
+                key={`marker-${rel.id}`}
+                id={`chrono-arrow-${orientation}-${rel.id}`}
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth={isActive ? '7' : '6.5'}
+                markerHeight={isActive ? '7' : '6.5'}
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={arrowColor} />
+              </marker>
+            );
+          })}
         </defs>
 
-        {visibleRels.map(({ rel, from, to }) => {
+        {visibleRels.map(({ rel, from, to, arrowColor }) => {
           const isDraggingThis = draggingHandle?.relationId === rel.id;
           const isActive =
             isDraggingThis ||
             selectedEventId === rel.fromEventId ||
             selectedEventId === rel.toEventId;
-          const stroke = isActive ? '#38bdf8' : darkMode ? '#94a3b8' : '#334155';
-          const markerEnd = isActive
-            ? `url(#chrono-arrow-active-${orientation})`
-            : `url(#chrono-arrow-default-${orientation})`;
+          const stroke = arrowColor;
+          const markerEnd = `url(#chrono-arrow-${orientation}-${rel.id})`;
 
           let x1: number,
             y1: number,
@@ -1052,13 +1071,13 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                   <circle
                     r={isDraggingThis ? 7 : 5.5}
                     fill={darkMode ? '#0f172a' : '#ffffff'}
-                    stroke={isActive ? '#38bdf8' : '#34d399'}
+                    stroke={stroke}
                     strokeWidth={2.2}
                     className="transition-all"
                   />
                   <circle
                     r={2}
-                    fill={isActive ? '#38bdf8' : '#34d399'}
+                    fill={stroke}
                   />
                 </g>
               )}
@@ -1088,7 +1107,7 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                     dominantBaseline="central"
                     fontSize={10}
                     fontWeight={600}
-                    fill={isActive ? '#0284c7' : darkMode ? '#e2e8f0' : '#334155'}
+                    fill={darkMode ? '#e2e8f0' : stroke}
                   >
                     {rel.label}
                   </text>
