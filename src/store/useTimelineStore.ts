@@ -38,6 +38,8 @@ interface TimelineStoreState {
   zoomLevel: number; // 0.5 (century compact) ~ 2.5 (detailed year)
   showRelations: boolean;
   compressEmptyGaps: boolean;
+  allSummariesExpanded: boolean;
+  summaryToggleVersion: number;
 
   // Filters
   selectedTags: string[];
@@ -94,6 +96,7 @@ interface TimelineStoreState {
   deleteRelation: (relationId: string) => void;
   toggleShowRelations: () => void;
   toggleCompressEmptyGaps: () => void;
+  toggleAllSummaries: () => void;
 
   // UI actions
   setMode: (mode: WorkspaceMode) => void;
@@ -176,6 +179,8 @@ export const useTimelineStore = create<TimelineStoreState>()(
       zoomLevel: 1.2,
       showRelations: true,
       compressEmptyGaps: true,
+      allSummariesExpanded: true,
+      summaryToggleVersion: 0,
 
       selectedTags: [],
       searchQuery: '',
@@ -464,6 +469,11 @@ export const useTimelineStore = create<TimelineStoreState>()(
       toggleShowRelations: () => set((state) => ({ showRelations: !state.showRelations })),
       toggleCompressEmptyGaps: () =>
         set((state) => ({ compressEmptyGaps: !state.compressEmptyGaps })),
+      toggleAllSummaries: () =>
+        set((state) => ({
+          allSummariesExpanded: !state.allSummariesExpanded,
+          summaryToggleVersion: state.summaryToggleVersion + 1,
+        })),
 
       toggleEventReview: (eventId) => {
         set((state) => ({
@@ -619,6 +629,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
         zoomLevel: state.zoomLevel,
         showRelations: state.showRelations,
         compressEmptyGaps: state.compressEmptyGaps,
+        allSummariesExpanded: state.allSummariesExpanded,
         timeSyncMapFilter: state.timeSyncMapFilter,
         savedLocations: state.savedLocations,
         savedCustomTags: state.savedCustomTags,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink, MapPin, Star } from 'lucide-react';
 import { CountryTrack, HistoryEvent } from '../../types/timeline';
 import { useTimelineStore } from '../../store/useTimelineStore';
@@ -37,6 +37,8 @@ export const EventCard: React.FC<EventCardProps> = ({
     toggleRevealEvent,
     toggleEventReview,
     openEditEventDrawer,
+    allSummariesExpanded,
+    summaryToggleVersion,
   } = useTimelineStore();
 
   const isCompactZoom = compact || zoomLevel < 0.9;
@@ -47,7 +49,13 @@ export const EventCard: React.FC<EventCardProps> = ({
   const maskTitle = isStudyMode && studyOptions.hideTitle && !isRevealed;
   const maskSummary = isStudyMode && studyOptions.hideSummary && !isRevealed;
   const [manualSummaryOpen, setManualSummaryOpen] = useState<boolean | null>(null);
-  const isSummaryVisible = manualSummaryOpen !== null ? manualSummaryOpen : !isCompactZoom;
+
+  useEffect(() => {
+    setManualSummaryOpen(null);
+  }, [summaryToggleVersion]);
+
+  const defaultSummaryOpen = allSummariesExpanded && !isCompactZoom;
+  const isSummaryVisible = manualSummaryOpen !== null ? manualSummaryOpen : defaultSummaryOpen;
 
   const handleTitleClick = (e: React.MouseEvent) => {
     if (disableEditDrawer) return;
@@ -55,7 +63,7 @@ export const EventCard: React.FC<EventCardProps> = ({
     if (!event.summary) return;
     e.stopPropagation();
     onSelect();
-    setManualSummaryOpen((prev) => !(prev !== null ? prev : !isCompactZoom));
+    setManualSummaryOpen((prev) => !(prev !== null ? prev : defaultSummaryOpen));
   };
 
   const handleClick = (e: React.MouseEvent) => {

@@ -1,5 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, EyeOff, GitBranch, GripVertical, Plus, RotateCcw, Star, X } from 'lucide-react';
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Eye,
+  EyeOff,
+  GitBranch,
+  GripVertical,
+  Plus,
+  RotateCcw,
+  Star,
+  X,
+} from 'lucide-react';
 import { useActiveProject, useTimelineStore } from '../../store/useTimelineStore';
 import { CountryTrack, getEventTrackIds, HistoryEvent } from '../../types/timeline';
 import { EventCard } from './EventCard';
@@ -78,6 +89,8 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     setZoomLevel,
     showRelations,
     compressEmptyGaps,
+    allSummariesExpanded,
+    toggleAllSummaries,
     selectedTags,
     searchQuery,
     selectedEventId,
@@ -1173,6 +1186,17 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
               <Star className="w-3.5 h-3.5" />
               복습 필요만 보기
             </button>
+            <button
+              onClick={toggleAllSummaries}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#38bdf8] transition-colors"
+            >
+              {allSummariesExpanded ? (
+                <ChevronsDownUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronsUpDown className="w-3.5 h-3.5" />
+              )}
+              {allSummariesExpanded ? '내용 접기' : '내용 펴기'}
+            </button>
           </div>
 
           {(studyOptions.hideYear || studyOptions.hideTitle || studyOptions.hideSummary) && (
@@ -1213,6 +1237,17 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             >
               <GitBranch className="w-3.5 h-3.5" />
               {connectMode ? '인과 연결 모드 종료' : '인과 화살표 연결'}
+            </button>
+            <button
+              onClick={toggleAllSummaries}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#38bdf8] transition-colors"
+            >
+              {allSummariesExpanded ? (
+                <ChevronsDownUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronsUpDown className="w-3.5 h-3.5" />
+              )}
+              {allSummariesExpanded ? '내용 모두 접기' : '내용 모두 펴기'}
             </button>
 
             {connectMode ? (

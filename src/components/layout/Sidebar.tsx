@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Columns3,
   Eye,
   EyeOff,
@@ -103,6 +105,8 @@ export const Sidebar: React.FC = () => {
     toggleShowRelations,
     compressEmptyGaps,
     toggleCompressEmptyGaps,
+    allSummariesExpanded,
+    toggleAllSummaries,
     selectedTags,
     toggleTagFilter,
     clearFilters,
@@ -609,6 +613,24 @@ export const Sidebar: React.FC = () => {
               </span>
               <span className="text-[11px] font-bold tabular-nums">
                 {compressEmptyGaps ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            {/* Collapse / Expand All Card Summaries */}
+            <button
+              onClick={toggleAllSummaries}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#38bdf8] transition-colors"
+            >
+              <span className="flex items-center gap-1.5">
+                {allSummariesExpanded ? (
+                  <ChevronsDownUp className="w-3.5 h-3.5 text-sky-500" />
+                ) : (
+                  <ChevronsUpDown className="w-3.5 h-3.5 text-emerald-500" />
+                )}
+                {allSummariesExpanded ? '사건 내용 모두 접기' : '사건 내용 모두 펴기'}
+              </span>
+              <span className="text-[11px] font-bold text-slate-400">
+                {allSummariesExpanded ? '펼침' : '접힘'}
               </span>
             </button>
           </div>
