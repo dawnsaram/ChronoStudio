@@ -78,10 +78,12 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
     openNewEventDrawer,
     reorderTracks,
     addRelation,
+    updateRelation,
     deleteRelation,
   } = useTimelineStore();
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const lanesRef = useRef<HTMLDivElement>(null);
   const [cursorX, setCursorX] = useState<number | null>(null);
   const [cursorY, setCursorY] = useState<number | null>(null);
   const [highlightedEventId, setHighlightedEventId] = useState<string | null>(null);
@@ -89,6 +91,18 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
   const [dragOverTrackId, setDragOverTrackId] = useState<string | null>(null);
   const [connectMode, setConnectMode] = useState(false);
   const [connectFromId, setConnectFromId] = useState<string | null>(null);
+  const [measuredCardBounds, setMeasuredCardBounds] = useState<
+    Record<string, { x: number; y: number; width: number; height: number }>
+  >({});
+  const [draggingHandle, setDraggingHandle] = useState<{
+    relationId: string;
+    startClientX: number;
+    startClientY: number;
+    initDx: number;
+    initDy: number;
+    curDx: number;
+    curDy: number;
+  } | null>(null);
 
   const visibleTracks = useMemo(
     () => [...project.tracks].filter((t) => t.isVisible).sort((a, b) => a.order - b.order),
@@ -774,6 +788,91 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
 
   const activeRelations = useMemo(() => project.relations || [], [project.relations]);
 
+  // Live DOM measurement of every event card so arrows follow expand/collapse instantaneously
+  useEffect(() => {
+    const container = lanesRef.current;
+    if (!container || !showRelations || activeRelations.length === 0) return;
+
+    const measureAll = () => {
+      const containerRect = container.getBoundingClientRect();
+      const originX =
+        viewOrientation === 'horizontal'
+          ? containerRect.left + STICKY_HEADER_WIDTH
+          : containerRect.left;
+      const originY = containerRect.top;
+
+      const next: Record<string, { x: number; y: number; width: number; height: number }> = {};
+      const cards = container.querySelectorAll<HTMLElement>('[data-event-id]');
+      cards.forEach((el) => {
+        const id = el.getAttribute('data-event-id');
+        if (!id) return;
+        const r = el.getBoundingClientRect();
+        next[id] = {
+          x: r.left - originX,
+          y: r.top - originY,
+          width: r.width,
+          height: r.height,
+        };
+      });
+      setMeasuredCardBounds(next);
+    };
+
+    const raf = requestAnimationFrame(measureAll);
+    const resizeObserver = new ResizeObserver(() => measureAll());
+    const cards = container.querySelectorAll<HTMLElement>('[data-event-id]');
+    cards.forEach((el) => resizeObserver.observe(el));
+    resizeObserver.observe(container);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      resizeObserver.disconnect();
+    };
+  }, [
+    showRelations,
+    activeRelations.length,
+    viewOrientation,
+    zoomLevel,
+    visibleTracks,
+    filteredEvents,
+    compressEmptyGaps,
+  ]);
+
+  // Global pointer drag listeners for parabola curve handle
+  useEffect(() => {
+    if (!draggingHandle) return;
+
+    const onPointerMove = (e: PointerEvent) => {
+      const deltaX = e.clientX - draggingHandle.startClientX;
+      const deltaY = e.clientY - draggingHandle.startClientY;
+      setDraggingHandle((prev) =>
+        prev
+          ? {
+              ...prev,
+              curDx: prev.initDx + deltaX * 2,
+              curDy: prev.initDy + deltaY * 2,
+            }
+          : null
+      );
+    };
+
+    const onPointerUp = () => {
+      updateRelation(draggingHandle.relationId, {
+        curveOffset: {
+          dx: Math.round(draggingHandle.curDx),
+          dy: Math.round(draggingHandle.curDy),
+        },
+      });
+      setDraggingHandle(null);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [draggingHandle, updateRelation]);
+
   const renderRelationsSvg = (
     orientation: 'horizontal' | 'vertical',
     boundsMap: Map<string, { x: number; y: number; width: number; height: number }>,
@@ -784,8 +883,8 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
 
     const visibleRels = activeRelations
       .map((rel) => {
-        const from = boundsMap.get(rel.fromEventId);
-        const to = boundsMap.get(rel.toEventId);
+        const from = measuredCardBounds[rel.fromEventId] ?? boundsMap.get(rel.fromEventId);
+        const to = measuredCardBounds[rel.toEventId] ?? boundsMap.get(rel.toEventId);
         if (!from || !to) return null;
         return { rel, from, to };
       })
@@ -810,11 +909,11 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="6.5"
+            markerHeight="6.5"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={darkMode ? '#94a3b8' : '#64748b'} />
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill={darkMode ? '#94a3b8' : '#334155'} />
           </marker>
           <marker
             id={`chrono-arrow-active-${orientation}`}
@@ -830,9 +929,12 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
         </defs>
 
         {visibleRels.map(({ rel, from, to }) => {
+          const isDraggingThis = draggingHandle?.relationId === rel.id;
           const isActive =
-            selectedEventId === rel.fromEventId || selectedEventId === rel.toEventId;
-          const stroke = isActive ? '#38bdf8' : darkMode ? '#94a3b8' : '#64748b';
+            isDraggingThis ||
+            selectedEventId === rel.fromEventId ||
+            selectedEventId === rel.toEventId;
+          const stroke = isActive ? '#38bdf8' : darkMode ? '#94a3b8' : '#334155';
           const markerEnd = isActive
             ? `url(#chrono-arrow-active-${orientation})`
             : `url(#chrono-arrow-default-${orientation})`;
@@ -841,70 +943,53 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             y1: number,
             x2: number,
             y2: number,
-            cx: number,
-            cy: number;
+            defaultCx: number,
+            defaultCy: number;
 
           const fromCenterX = from.x + from.width / 2;
           const fromCenterY = from.y + from.height / 2;
           const toCenterX = to.x + to.width / 2;
           const toCenterY = to.y + to.height / 2;
+          const mostlyVertical = Math.abs(toCenterY - fromCenterY) >= Math.abs(toCenterX - fromCenterX);
 
-          if (orientation === 'horizontal') {
-            const sameBand = Math.abs(toCenterY - fromCenterY) < 44;
-            if (sameBand) {
-              // Top-edge to top-edge upward arch
-              const leftToRight = toCenterX >= fromCenterX;
-              x1 = leftToRight ? from.x + from.width * 0.72 : from.x + from.width * 0.28;
-              y1 = from.y - 2;
-              x2 = leftToRight ? to.x + to.width * 0.28 : to.x + to.width * 0.72;
-              y2 = to.y - 3;
-              const archLift = Math.min(68, Math.max(26, Math.abs(x2 - x1) * 0.22));
-              cx = (x1 + x2) / 2;
-              cy = Math.min(y1, y2) - archLift;
-            } else {
-              // Cross-track: connect nearest outer edges (bottom→top or top→bottom) with an outward arch
-              const goingDown = toCenterY > fromCenterY;
-              const leftToRight = toCenterX >= fromCenterX;
-              x1 = leftToRight ? from.x + from.width * 0.75 : from.x + from.width * 0.25;
-              y1 = goingDown ? from.y + from.height + 2 : from.y - 2;
-              x2 = leftToRight ? to.x + to.width * 0.25 : to.x + to.width * 0.75;
-              y2 = goingDown ? to.y - 3 : to.y + to.height + 3;
-              const dx = x2 - x1;
-              const dy = y2 - y1;
-              const dist = Math.hypot(dx, dy) || 1;
-              const bend = Math.min(54, Math.max(20, dist * 0.18));
-              // Bow smoothly outward perpendicular to chord
-              const dir = leftToRight ? 1 : -1;
-              cx = (x1 + x2) / 2 + ((-dy / dist) * bend * dir);
-              cy = (y1 + y2) / 2 + ((dx / dist) * bend * dir * -0.4);
-            }
+          if (mostlyVertical) {
+            // Parabolic arch bowing cleanly to the right outer edge (like textbook arrows)
+            const goingDown = toCenterY >= fromCenterY;
+            x1 = from.x + from.width + 4;
+            y1 = goingDown
+              ? from.y + Math.min(44, from.height * 0.32)
+              : from.y + from.height - Math.min(44, from.height * 0.32);
+            x2 = to.x + to.width - 14;
+            y2 = goingDown ? to.y - 4 : to.y + to.height + 4;
+            const dist = Math.hypot(x2 - x1, y2 - y1) || 1;
+            const archOut = Math.min(120, Math.max(56, dist * 0.34));
+            defaultCx = Math.max(x1, x2) + archOut;
+            defaultCy = (y1 + y2) / 2;
           } else {
-            const sameColumn = Math.abs(toCenterX - fromCenterX) < 64;
-            if (sameColumn) {
-              // Right-edge to right-edge rightward arch
-              const topToBottom = toCenterY >= fromCenterY;
-              x1 = from.x + from.width + 2;
-              y1 = topToBottom ? from.y + from.height * 0.72 : from.y + from.height * 0.28;
-              x2 = to.x + to.width + 3;
-              y2 = topToBottom ? to.y + to.height * 0.28 : to.y + to.height * 0.72;
-              const archOut = Math.min(64, Math.max(26, Math.abs(y2 - y1) * 0.2));
-              cx = Math.max(x1, x2) + archOut;
-              cy = (y1 + y2) / 2;
-            } else {
-              // Cross-column: connect facing side edges (right→left or left→right) with an arch
-              const goingRight = toCenterX > fromCenterX;
-              x1 = goingRight ? from.x + from.width + 2 : from.x - 2;
-              y1 = from.y + from.height * 0.5;
-              x2 = goingRight ? to.x - 3 : to.x + to.width + 3;
-              y2 = to.y + to.height * 0.5;
-              const archLift = Math.min(56, Math.max(22, Math.abs(x2 - x1) * 0.22));
-              cx = (x1 + x2) / 2;
-              cy = Math.min(y1, y2) - archLift;
-            }
+            // Parabolic arch bowing cleanly upward across top edges
+            const leftToRight = toCenterX >= fromCenterX;
+            x1 = leftToRight ? from.x + from.width - 16 : from.x + 16;
+            y1 = from.y - 4;
+            x2 = leftToRight ? to.x + 16 : to.x + to.width - 16;
+            y2 = to.y - 4;
+            const dist = Math.hypot(x2 - x1, y2 - y1) || 1;
+            const archLift = Math.min(115, Math.max(52, dist * 0.3));
+            defaultCx = (x1 + x2) / 2;
+            defaultCy = Math.min(y1, y2) - archLift;
           }
 
+          const offsetDx = isDraggingThis
+            ? draggingHandle.curDx
+            : rel.curveOffset?.dx ?? 0;
+          const offsetDy = isDraggingThis
+            ? draggingHandle.curDy
+            : rel.curveOffset?.dy ?? 0;
+
+          const cx = defaultCx + offsetDx;
+          const cy = defaultCy + offsetDy;
+
           const pathD = `M ${x1} ${y1} Q ${cx} ${cy}, ${x2} ${y2}`;
-          // Exact quadratic Bézier midpoint (t = 0.5)
+          // Exact quadratic Bézier midpoint (t = 0.5) where the user handle sits
           const mx = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
           const my = 0.25 * y1 + 0.5 * cy + 0.25 * y2;
 
@@ -927,25 +1012,60 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                   <title>클릭하여 인과 화살표 삭제</title>
                 </path>
               )}
-              <circle
-                cx={x1}
-                cy={y1}
-                r={isActive ? 3.5 : 2.5}
-                fill={stroke}
-                fillOpacity={isActive ? 0.95 : 0.7}
-              />
+
               <path
                 d={pathD}
                 fill="none"
                 stroke={stroke}
-                strokeWidth={isActive ? 2.5 : 1.8}
-                strokeOpacity={isActive ? 0.95 : 0.68}
+                strokeWidth={isActive ? 2.4 : 1.9}
+                strokeOpacity={isActive ? 0.98 : 0.78}
                 strokeLinecap="round"
                 markerEnd={markerEnd}
               />
-              {rel.label && (
+
+              {/* Draggable Parabola Curve Handle (Edit Mode) */}
+              {mode === 'edit' && (
                 <g
                   transform={`translate(${mx}, ${my})`}
+                  className={`pointer-events-auto ${
+                    isDraggingThis ? 'cursor-grabbing' : 'cursor-grab'
+                  }`}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    setDraggingHandle({
+                      relationId: rel.id,
+                      startClientX: e.clientX,
+                      startClientY: e.clientY,
+                      initDx: rel.curveOffset?.dx ?? 0,
+                      initDy: rel.curveOffset?.dy ?? 0,
+                      curDx: rel.curveOffset?.dx ?? 0,
+                      curDy: rel.curveOffset?.dy ?? 0,
+                    });
+                  }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    updateRelation(rel.id, { curveOffset: undefined });
+                  }}
+                >
+                  <title>드래그하여 포물선 곡률 조절 · 더블 클릭으로 초기화</title>
+                  <circle
+                    r={isDraggingThis ? 7 : 5.5}
+                    fill={darkMode ? '#0f172a' : '#ffffff'}
+                    stroke={isActive ? '#38bdf8' : '#34d399'}
+                    strokeWidth={2.2}
+                    className="transition-all"
+                  />
+                  <circle
+                    r={2}
+                    fill={isActive ? '#38bdf8' : '#34d399'}
+                  />
+                </g>
+              )}
+
+              {rel.label && (
+                <g
+                  transform={`translate(${mx}, ${mode === 'edit' ? my - 18 : my})`}
                   className={mode === 'edit' ? 'pointer-events-auto cursor-pointer' : ''}
                   onClick={() => {
                     if (mode === 'edit' && confirm(`'${rel.label}' 인과 화살표를 삭제할까요?`)) {
@@ -1193,7 +1313,10 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
             )}
 
             {/* Country Track Lanes */}
-            <div className="flex-1 relative divide-y divide-slate-200/80 dark:divide-slate-800">
+            <div
+              ref={lanesRef}
+              className="flex-1 relative divide-y divide-slate-200/80 dark:divide-slate-800"
+            >
               {visibleTracks.map((track, trackIdx) => {
                 const layout = trackLayouts.get(track.id) || { placed: [], rowCount: 1 };
                 const laneHeight = horizontalLaneMetrics.heights[trackIdx] ?? 140;
@@ -1623,7 +1746,10 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
               </div>
 
               {/* Track Columns */}
-              <div className="flex flex-1 divide-x divide-slate-200/80 dark:divide-slate-800 relative z-0">
+              <div
+                ref={lanesRef}
+                className="flex flex-1 divide-x divide-slate-200/80 dark:divide-slate-800 relative z-0"
+              >
                 {visibleTracks.map((track) => {
                   const layout = verticalTrackLayouts.get(track.id) || {
                     placed: [],

@@ -86,6 +86,10 @@ interface TimelineStoreState {
 
   // Relation (causality arrow) actions
   addRelation: (fromEventId: string, toEventId: string, label?: string) => void;
+  updateRelation: (
+    relationId: string,
+    patch: Partial<Omit<EventRelation, 'id'>>
+  ) => void;
   deleteRelation: (relationId: string) => void;
   toggleShowRelations: () => void;
   toggleCompressEmptyGaps: () => void;
@@ -430,6 +434,17 @@ export const useTimelineStore = create<TimelineStoreState>()(
             };
             return { ...p, relations: [...existing, newRel] };
           }),
+        }));
+      },
+
+      updateRelation: (relationId, patch) => {
+        set((state) => ({
+          projects: mutateActiveProject(state.projects, state.activeProjectId, (p) => ({
+            ...p,
+            relations: (p.relations || []).map((r) =>
+              r.id === relationId ? { ...r, ...patch } : r
+            ),
+          })),
         }));
       },
 

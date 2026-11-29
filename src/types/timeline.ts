@@ -47,6 +47,7 @@ export interface EventRelation {
   fromEventId: string; // 원인 사건 ID
   toEventId: string;   // 결과 사건 ID
   label?: string;      // 선택적 인과 설명 라벨 (예: "계기", "영향")
+  curveOffset?: { dx: number; dy: number }; // 사용자가 핸들로 조절한 포물선 제어점 오프셋
 }
 
 export interface Project {
