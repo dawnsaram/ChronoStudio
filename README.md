@@ -92,11 +92,3 @@ ChronoStudio/
         ├── map/                  # MapPanel
         └── quiz/                 # QuizWorkspace
 ```
-
----
-
-## 바로 사용하기
-
-별도의 설치 없이 아래 링크에 접속하면 브라우저에서 바로 사용할 수 있습니다.
-
-[https://chronostudio.netlify.app/](**Chrono Studio 이용하기**)
