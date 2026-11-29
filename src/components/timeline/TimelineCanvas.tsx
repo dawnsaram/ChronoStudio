@@ -1548,9 +1548,9 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                             left: x,
                             top,
                             width,
-                            height,
+                            minHeight: height,
                           }}
-                          className={`absolute pointer-events-auto ${
+                          className={`absolute flex flex-col pointer-events-auto ${
                             selectedEventId === event.id ? 'z-[26]' : 'z-[15] hover:z-[25]'
                           }`}
                         >
@@ -1841,9 +1841,9 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                               top: y,
                               left: 14 + col * (verticalColCardWidth + 12),
                               width: verticalColCardWidth,
-                              height: isStretchedDuration ? h : undefined,
+                              minHeight: isStretchedDuration ? h : undefined,
                             }}
-                            className={`absolute ${
+                            className={`absolute flex flex-col ${
                               selectedEventId === event.id ? 'z-[26]' : 'z-10 hover:z-[25]'
                             }`}
                           >
@@ -1911,9 +1911,9 @@ export const TimelineCanvas: React.FC<TimelineCanvasProps> = ({ exportRef }) => 
                               top: y,
                               left,
                               width,
-                              height,
+                              minHeight: height,
                             }}
-                            className={`absolute pointer-events-auto ${
+                            className={`absolute flex flex-col pointer-events-auto ${
                               selectedEventId === event.id ? 'z-[26]' : 'z-[15] hover:z-[25]'
                             }`}
                           >

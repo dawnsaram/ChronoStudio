@@ -94,7 +94,7 @@ export const EventCard: React.FC<EventCardProps> = ({
         borderLeftColor: isMultiTrack ? 'transparent' : track.color.accent,
       }}
       className={`group relative rounded-xl bg-white dark:bg-slate-800 border-l-4 shadow-sm hover:shadow-md transition-all cursor-pointer select-none overflow-hidden ${
-        fillHeight ? 'h-full flex flex-col' : ''
+        fillHeight ? 'flex-1 flex flex-col' : ''
       } ${
         isApproximate
           ? 'border-2 border-dashed border-slate-400/80 dark:border-slate-500'
@@ -205,8 +205,6 @@ export const EventCard: React.FC<EventCardProps> = ({
           content={event.summary}
           accentColor={track.color.accent}
           className={`mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed transition-all ${
-            fillHeight ? 'flex-1 min-h-0 overflow-y-auto chrono-scroll pr-1' : ''
-          } ${
             maskSummary
               ? 'blur-sm bg-slate-100 dark:bg-slate-700/80 rounded px-1.5 py-0.5 select-none'
               : ''
