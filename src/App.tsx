@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { useTimelineStore } from './store/useTimelineStore';
+import { useActiveProject, useTimelineStore } from './store/useTimelineStore';
+import { HomeScreen } from './components/home/HomeScreen';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { TimelineCanvas } from './components/timeline/TimelineCanvas';
@@ -8,12 +9,17 @@ import { EventDrawer } from './components/editor/EventDrawer';
 import { QuizWorkspace } from './components/quiz/QuizWorkspace';
 
 export function App() {
-  const { mode, darkMode } = useTimelineStore();
+  const { mode, darkMode, showHome } = useTimelineStore();
+  const activeProject = useActiveProject();
   const timelineExportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
+
+  if (showHome || !activeProject) {
+    return <HomeScreen />;
+  }
 
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F8F9FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100">

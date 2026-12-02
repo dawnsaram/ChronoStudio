@@ -29,6 +29,7 @@ interface TimelineStoreState {
   activeProjectId: string;
 
   // Workspace UI
+  showHome: boolean;
   mode: WorkspaceMode;
   darkMode: boolean;
   sidebarOpen: boolean;
@@ -66,6 +67,7 @@ interface TimelineStoreState {
   savedCustomTags: string[];
 
   // Project actions
+  goHome: () => void;
   setActiveProject: (projectId: string) => void;
   updateProjectTitle: (title: string) => void;
   createProject: (title?: string) => void;
@@ -137,8 +139,6 @@ interface TimelineStoreState {
   deleteSavedCustomTag: (tag: string) => void;
 }
 
-const initialTemplate = createEastAsiaModernTemplate();
-
 function mutateActiveProject(
   projects: Project[],
   activeProjectId: string,
@@ -167,9 +167,10 @@ function upsertSavedLocation(
 export const useTimelineStore = create<TimelineStoreState>()(
   persist(
     (set, get) => ({
-      projects: [initialTemplate],
-      activeProjectId: initialTemplate.id,
+      projects: [],
+      activeProjectId: '',
 
+      showHome: true,
       mode: 'edit',
       darkMode: false,
       sidebarOpen: true,
@@ -206,9 +207,18 @@ export const useTimelineStore = create<TimelineStoreState>()(
       savedLocations: [],
       savedCustomTags: [],
 
+      goHome: () =>
+        set({
+          showHome: true,
+          selectedEventId: null,
+          drawerOpen: false,
+          editingEventId: null,
+        }),
+
       setActiveProject: (projectId) =>
         set({
           activeProjectId: projectId,
+          showHome: false,
           selectedEventId: null,
           drawerOpen: false,
           editingEventId: null,
@@ -230,6 +240,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
         set((state) => ({
           projects: [newProj, ...state.projects],
           activeProjectId: newProj.id,
+          showHome: false,
           selectedEventId: null,
           drawerOpen: false,
           mode: 'edit',
@@ -246,6 +257,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
           return {
             projects,
             activeProjectId: fresh.id,
+            showHome: false,
             selectedEventId: null,
             drawerOpen: false,
             selectedTags: [],
@@ -263,6 +275,7 @@ export const useTimelineStore = create<TimelineStoreState>()(
         set((state) => ({
           projects: [imported, ...state.projects],
           activeProjectId: imported.id,
+          showHome: false,
           selectedEventId: null,
           drawerOpen: false,
         }));
@@ -270,8 +283,16 @@ export const useTimelineStore = create<TimelineStoreState>()(
 
       deleteProject: (projectId) => {
         set((state) => {
-          if (state.projects.length <= 1) return state;
           const remaining = state.projects.filter((p) => p.id !== projectId);
+          if (remaining.length === 0) {
+            return {
+              projects: [],
+              activeProjectId: '',
+              showHome: true,
+              selectedEventId: null,
+              drawerOpen: false,
+            };
+          }
           const nextActive =
             state.activeProjectId === projectId ? remaining[0].id : state.activeProjectId;
           return {

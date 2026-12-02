@@ -50,6 +50,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
     toggleDarkMode,
     toggleSidebar,
     toggleMapOpen,
+    goHome,
     setActiveProject,
     updateProjectTitle,
     createProject,
@@ -142,7 +143,12 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
           </button>
         )}
 
-        <div className="flex items-center gap-2 select-none shrink-0">
+        <button
+          type="button"
+          onClick={goHome}
+          title="시작 화면으로 이동"
+          className="flex items-center gap-2 select-none shrink-0 rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        >
           <img
             src={darkMode ? '/chrono_dark.svg' : '/chrono.svg'}
             alt="Chrono Studio"
@@ -151,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
           <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-white hidden sm:inline">
             Chrono Studio
           </span>
-        </div>
+        </button>
 
         <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">/</span>
 
@@ -237,20 +243,18 @@ export const Header: React.FC<HeaderProps> = ({ timelineExportRef }) => {
                             트랙 {p.tracks.length}개 · 사건 {p.events.length}개
                           </div>
                         </div>
-                        {projects.length > 1 && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (confirm(`'${p.title}' 프로젝트를 삭제할까요?`)) {
-                                deleteProject(p.id);
-                              }
-                            }}
-                            className="p-1 text-slate-400 hover:text-red-500 rounded"
-                            title="프로젝트 삭제"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (confirm(`'${p.title}' 프로젝트를 삭제할까요?`)) {
+                              deleteProject(p.id);
+                            }
+                          }}
+                          className="p-1 text-slate-400 hover:text-red-500 rounded"
+                          title="프로젝트 삭제"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     ))}
                   </div>
