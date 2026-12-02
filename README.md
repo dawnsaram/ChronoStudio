@@ -3,7 +3,7 @@
 역사 학습자(수험생, 교사, 역사 애호가)를 위한 **올인원 인터랙티브 다중 트랙 역사 연표 웹 애플리케이션**입니다.
 국가·지역별 트랙으로 동시대 사건을 나란히 비교하고, 지도와 양방향으로 연동해 시공간 맥락을 파악하며, 제작한 연표를 바탕으로 암기 학습과 자동 퀴즈 복습까지 한 번에 진행할 수 있습니다.
 
-> **웹에서 바로 사용하기:** [https://chrono-studio-ten.vercel.app/](https://chrono-studio-ten.vercel.app/)
+> **웹에서 바로 사용하기:** [https://chronostudio.vercel.app/](https://chronostudio.vercel.app/)
 
 ---
 
